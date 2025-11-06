@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OneRupee Connect — Post Your Need (v4.4 Full Dashboard)</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+  :root{
+    --bg:#f6f7f8;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent-start:#ff7b00;
+    --accent-end:#ffb84d;
+    --accent: linear-gradient(90deg,var(--accent-start),var(--accent-end));
+    --border: 1px solid rgba(10,12,16,0.08);
+    --shadow-soft: 0 8px 24px rgba(6,10,20,0.06);
+    --shadow-strong: 0 12px 30px rgba(6,10,20,0.08);
+    --sidebar-w: 240px;
+    --anim-speed: 0.4s;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:'Poppins',sans-serif;background:var(--bg);color:#0b1220;-webkit-font-smoothing:antialiased;overflow:hidden}
+  /* Fixed sidebar + main content full-height */
+  aside.sidebar{
+    position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-w);
+    background:var(--card);padding:18px;border-radius:0;box-shadow:var(--shadow-soft);z-index:9000;
+    transform:translateX(0);transition:transform var(--anim-speed) ease;
+  }
+  aside.sidebar.hidden{transform:translateX(calc(-1 * var(--sidebar-w)));}
+
+  /* sidebar content */
+  .brand{font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .nav{display:flex;flex-direction:column;gap:8px}
+  .nav-item{padding:10px;border-radius:8px;display:flex;gap:10px;align-items:center;cursor:pointer;transition:all .16s}
+  .nav-item:hover{transform:translateX(4px);background:rgba(0,0,0,0.03)}
+  .nav-item.active{background:var(--accent);color:#021023;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,0.08)}
+
+  /* Main fills remaining area; when sidebar toggles, margin-left changes */
+  main.main{
+    position:fixed;left:var(--sidebar-w);right:0;top:0;bottom:0;overflow:auto;padding:20px 26px;
+    transition:left var(--anim-speed) ease;
+  }
+  /* collapsed main when sidebar hidden */
+  main.main.sidebar-hidden{left:0}
+
+  /* floating hamburger */
+  .hamburger{
+    position:fixed;left:12px;top:12px;z-index:11000;background:#fff;border-radius:10px;padding:8px;box-shadow:var(--shadow-strong);cursor:pointer;border:var(--border);
+  }
+  @media(min-width:1000px){ .hamburger{display:none} }
+
+  /* floating wallet badge */
+  .wallet-badge{
+    position:fixed;right:18px;top:18px;z-index:12000;background:var(--accent);color:#021023;padding:10px 14px;border-radius:999px;font-weight:700;box-shadow:var(--shadow-strong);display:flex;gap:8px;align-items:center;font-size:14px
+  }
+
+  /* layout inside main: topbar and content grid */
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+  .title{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+  .small{color:var(--muted);font-size:13px}
+
+  .content-grid{display:grid;grid-template-columns:1fr 420px;gap:18px;align-items:start}
+  @media(max-width:1100px){ .content-grid{grid-template-columns:1fr; } }
+
+  /* form card */
+  .form-card{background:var(--card);border-radius:12px;padding:20px;box-shadow:var(--shadow-soft);min-height:300px}
+  label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600;margin-bottom:6px}
+  input,textarea,select{width:100%;padding:10px 12px;border-radius:8px;border:var(--border);background:#fff;font-size:14px;outline:none;transition:border-color .15s}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent-start)}
+  textarea{min-height:110px;resize:vertical}
+
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  @media(max-width:700px){ .form-row{grid-template-columns:1fr} }
+  .single{margin-bottom:14px}
+
+  .suggestions{position:relative}
+  .sug-list{position:absolute;left:0;right:0;top:100%;background:#fff;border:var(--border);border-radius:8px;box-shadow:var(--shadow-soft);max-height:220px;overflow:auto;z-index:2000}
+  .sug-item{padding:8px 10px;font-size:13.5px;border-bottom:1px solid #f1f1f1;cursor:pointer}
+  .sug-item:hover{background:#fff7ef}
+
+  .img-grid{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .thumb{width:88px;height:88px;border-radius:8px;overflow:hidden;position:relative;background:#f4f6f8;box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb .del{position:absolute;top:6px;right:6px;background:rgba(255,255,255,0.95);padding:4px;border-radius:6px;cursor:pointer;font-weight:700}
+
+  .voice-row{display:flex;gap:8px;align-items:center;margin-top:8px}
+
+  .btn{border:0;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#021023}
+  .btn-outline{background:#fff;border:var(--border)}
+
+  .submit-row{text-align:center;margin-top:18px}
+  .submit-row .btn{min-width:180px;font-size:15px}
+
+  /* map card */
+  .map-card{background:var(--card);border-radius:12px;padding:0;border:var(--border);box-shadow:var(--shadow-soft);overflow:hidden;position:relative}
+  #map{height:calc(100vh - 180px);min-height:300px}
+  .map-header{position:absolute;left:14px;top:14px;background:var(--accent);color:#021023;padding:8px 12px;border-radius:8px;font-weight:700;z-index:5000;box-shadow:0 8px 22px rgba(0,0,0,0.12)}
+  .map-actions{position:absolute;right:14px;top:14px;z-index:5000;display:flex;gap:8px}
+
+  /* scroll-to-top button */
+  .scroll-top{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:var(--shadow-strong);display:flex;align-items:center;justify-content:center;cursor:pointer;border:var(--border);z-index:12000;opacity:0;transform:translateY(12px);transition:all .22s}
+  .scroll-top.show{opacity:1;transform:translateY(0)}
+  .scroll-top i{color:var(--accent-start);font-size:16px}
+
+  /* toast */
+  .toast-wrap{position:fixed;right:18px;bottom:18px;z-index:12001;display:flex;flex-direction:column;gap:8px}
+  .toast{background:#021023;color:#fff;padding:10px 12px;border-radius:8px;opacity:0;transform:translateY(8px);transition:all .28s}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  /* overlay to push content when sidebar open on mobile */
+  .overlay{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(3,6,12,0.2);z-index:8500;opacity:0;visibility:hidden;transition:opacity var(--anim-speed)}
+  .overlay.show{opacity:1;visibility:visible}
+</style>
+</head>
+<body>
+  <!-- floating hamburger -->
+  <div id="hamburger" class="hamburger" title="Menu">
+    <i class="fa-solid fa-bars"></i>
+  </div>
+
+  <!-- Floating wallet badge -->
+  <div id="walletBadge" class="wallet-badge">₹ <span id="walletAmt">0.00</span></div>
+
+  <!-- overlay for mobile when sidebar open -->
+  <div id="overlay" class="overlay"></div>
+
+  <!-- fixed sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="brand"><i class="fa-solid fa-indian-rupee-sign"></i> OneRupee Connect</div>
+      <button id="closeSidebar" class="btn btn-outline" style="padding:6px;border-radius:8px"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <nav class="nav" role="navigation" style="margin-top:14px">
+      <div class="nav-item" data-nav="dashboard"><i class="fa-solid fa-house"></i> Dashboard</div>
+      <div class="nav-item" data-nav="notifications"><i class="fa-solid fa-bell"></i> Notifications</div>
+      <div class="nav-item" data-nav="listings"><i class="fa-solid fa-list"></i> My Listings</div>
+      <div class="nav-item" data-nav="wallet"><i class="fa-solid fa-wallet"></i> Wallet</div>
+      <div class="nav-item" data-nav="profile"><i class="fa-solid fa-user"></i> Profile</div>
+      <div style="flex:1"></div>
+      <div class="nav-item active" data-nav="create"><i class="fa-solid fa-pen"></i> Post Your Need</div>
+      <div class="nav-item" data-nav="category"><i class="fa-solid fa-arrow-left"></i> Back to Category</div>
+    </nav>
+  </aside>
+
+  <!-- main content -->
+  <main id="main" class="main">
+    <div class="topbar">
+      <div class="title"><i class="fa-solid fa-pen"></i> <span>🪙 OneRupee Connect — Post Your Need</span></div>
+      <div class="small muted">Fast — Clear — Local</div>
+    </div>
+
+    <div class="content-grid">
+      <!-- left: form -->
+      <div class="form-card">
+        <div class="single">
+          <label><i class="fa-solid fa-tag"></i> Title</label>
+          <input id="title" placeholder="e.g., Need 500 white T-shirts (bulk)">
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label><i class="fa-solid fa-phone"></i> Contact</label>
+            <input id="contact" placeholder="Phone / WhatsApp">
+          </div>
+          <div>
+            <label><i class="fa-solid fa-users"></i> Mode</label>
+            <div id="modePill" class="mode-pill" style="display:inline-flex;align-items:center;gap:10px;padding:6px;border-radius:999px;border:var(--border);cursor:pointer">
+              <div style="width:60px;height:30px;background:#f0f2f4;border-radius:999px;padding:4px;position:relative">
+                <div class="knob" style="width:22px;height:22px;background:#fff;border-radius:50%;position:absolute;left:4px;top:4px;box-shadow:0 3px 8px rgba(0,0,0,0.1);transition:left .22s"></div>
+              </div>
+              <div style="font-weight:700"><span id="modeIcon">🏠</span> <span id="modeText">Consumer</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="single">
+          <label><i class="fa-solid fa-align-left"></i> Description</label>
+          <textarea id="desc" placeholder="Provide details: size, color, qty, timeline..."></textarea>
+        </div>
+
+        <div class="single">
+          <label><i class="fa-solid fa-list"></i> Category (Main → Sub → Deep)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+            <div class="suggestions">
+              <input id="mainInput" placeholder="Main Category (type min 1 char)">
+              <div id="mainSug" class="sug-list" style="display:none"></div>
+            </div>
+            <div class="suggestions">
+              <input id="subInput" placeholder="Sub Category">
+              <div id="subSug" class="sug-list" style="display:none"></div>
+            </div>
+            <div class="suggestions">
+              <input id="deepInput" placeholder="Deep-level">
+              <div id="deepSug" class="sug-list" style="display:none"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label><i class="fa-solid fa-location-dot"></i> Pincode</label>
+            <input id="pincode" placeholder="e.g., 641602">
+          </div>
+          <div>
+            <label><i class="fa-solid fa-ruler"></i> Radius (km)</label>
+            <input id="radius" type="number" min="1" value="5">
+          </div>
+        </div>
+
+        <div class="single">
+          <label><i class="fa-solid fa-image"></i> Images (max 3)</label>
+          <input id="imgInput" type="file" accept="image/*" multiple>
+          <div id="imgGrid" class="img-grid"></div>
+        </div>
+
+        <div class="single">
+          <label><i class="fa-solid fa-microphone"></i> Voice (record / transcribe)</label>
+          <div class="voice-row">
+            <button id="recBtn" class="btn btn-outline"><i class="fa-solid fa-circle-record" style="color:#e53935"></i> Record</button>
+            <button id="stopRecBtn" class="btn btn-outline" disabled><i class="fa-solid fa-square"></i> Stop</button>
+            <button id="transcribeBtn" class="btn btn-primary"><i class="fa-solid fa-language"></i> Transcribe</button>
+            <div id="recStatus" class="small"></div>
+          </div>
+          <div id="audioArea"></div>
+        </div>
+
+        <div class="submit-row">
+          <button id="postNow" class="btn btn-primary">Post Now — ₹1</button>
+        </div>
+      </div>
+
+      <!-- right: map -->
+      <div class="map-card">
+        <div id="map"></div>
+        <div id="mapOverlay" class="map-header">Tiruppur (default)</div>
+        <div class="map-actions">
+          <button id="liveLoc" class="btn btn-outline" title="Use current location"><i class="fa-solid fa-location-crosshairs"></i> Live Location</button>
+          <button id="zoomHome" class="btn btn-outline" title="Reset view"><i class="fa-solid fa-house"></i></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- scroll-to-top button -->
+  <div id="scrollTop" class="scroll-top" title="Back to top"><i class="fa-solid fa-arrow-up"></i></div>
+
+  <!-- toast wrapper -->
+  <div id="toasts" class="toast-wrap"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* Final post.html v4.4 JS
+   - fixed sidebar (collapsible push effect)
+   - floating hamburger top-left
+   - floating wallet badge top-right
+   - scroll-to-top button
+   - all form features (categories, images, voice, map, live loc)
+*/
+
+/* ----------------- layout & sidebar toggles ----------------- */
+const sidebar = document.getElementById('sidebar');
+const main = document.getElementById('main');
+const hamburger = document.getElementById('hamburger');
+const overlay = document.getElementById('overlay');
+const closeSidebar = document.getElementById('closeSidebar');
+
+function openSidebar(){
+  sidebar.classList.remove('hidden');
+  main.classList.remove('sidebar-hidden');
+  overlay.classList.add('show');
+}
+function closeSidebarFn(){
+  sidebar.classList.add('hidden');
+  main.classList.add('sidebar-hidden');
+  overlay.classList.remove('show');
+}
+
+/* initial responsive behavior: hide sidebar on small screens */
+function checkInitSidebar(){
+  if(window.innerWidth <= 1000){
+    sidebar.classList.add('hidden');
+    main.classList.add('sidebar-hidden');
+  } else {
+    sidebar.classList.remove('hidden');
+    main.classList.remove('sidebar-hidden');
+    overlay.classList.remove('show');
+  }
+}
+checkInitSidebar();
+window.addEventListener('resize', checkInitSidebar);
+
+hamburger.addEventListener('click', ()=> {
+  if(sidebar.classList.contains('hidden')) openSidebar(); else closeSidebarFn();
+});
+closeSidebar.addEventListener('click', closeSidebarFn);
+overlay.addEventListener('click', closeSidebarFn);
+
+/* close sidebar when nav item clicked (mobile) */
+document.querySelectorAll('.nav-item').forEach(it=>{
+  it.addEventListener('click', ()=> {
+    const nav = it.getAttribute('data-nav');
+    if(nav === 'create') return;
+    if(window.innerWidth <= 1000) closeSidebarFn();
+    if(nav === 'category') location.href = 'category.html';
+    else location.href = 'dashboard.html?openSection=' + encodeURIComponent(nav);
+  });
+});
+
+/* ----------------- wallet ----------------- */
+const WALLET_KEY='or_wallet_v1', POSTS_KEY='or_posts_v1';
+if(!localStorage.getItem(WALLET_KEY)) localStorage.setItem(WALLET_KEY, '1208.00');
+if(!localStorage.getItem(POSTS_KEY)) localStorage.setItem(POSTS_KEY, JSON.stringify([]));
+function getWallet(){ return parseFloat(localStorage.getItem(WALLET_KEY) || '0'); }
+function setWallet(v){ localStorage.setItem(WALLET_KEY, parseFloat(v).toFixed(2)); document.getElementById('walletAmt').innerText = getWallet().toFixed(2); }
+setWallet(getWallet());
+
+/* ----------------- category tree ----------------- */
+const CATEGORY_TREE = {
+  "Textiles and Apparels": {
+    "Raw Material Sourcing & Processing": ["Cotton ginning","Cotton trading","Yarn spinning mills (cotton/synthetic/blended)","Yarn dyeing"],
+    "Fabric Manufacturing": ["Knitting units (hosiery)","Weaving units","Fabric trading"],
+    "Wet Processing & Finishing": ["Dyeing units (azo-free/eco-friendly)","Bleaching","Printing (screen/digital)","Compacting/Raising/Mercerizing"],
+    "Garment Manufacturing & Production": ["Knitwear - T-shirts","Innerwear","Sportswear","Uniforms","Stitching & Tailoring Units"],
+    "Value-Added Services": ["Embroidery (computerized/manual)","Garment washing","Labeling & packing"],
+    "Trade & Export": ["Export houses","Wholesale supply","Online clothing brands","Retail shops"],
+    "Ancillary Textile Supplies": ["Buttons","Zippers","Laces","Sewing threads","Elastic tapes","Textile machinery & spare parts"]
+  },
+  "Agriculture and Allied Activities": {
+    "Crop Cultivation": ["Cotton cultivation","Paddy","Millets","Pulses","Oilseeds","Flowers"],
+    "Agro and Food Processing": ["Rice mills","Oil mills (edible/coconut)","Seed processing","Food processing units","Ghee production"],
+    "Animal Husbandry": ["Dairy farming","Broiler chicken farming","Poultry","Sheep & goat rearing"],
+    "Coir Products": ["Coir fiber extraction","Coir yarn production","Curled coir","Coir pith/growbags","Geo-textiles"]
+  },
+  "Ancillary Industries and Services": {
+    "Engineering and Manufacturing": ["Fabrication units","General manufacturing","Textile machinery servicing","Spare parts production"],
+    "Logistics and Transport": ["Courier services","Road/Rail transport","Warehousing","Customs clearance agents"],
+    "Financial Services": ["Banks & co-op banks","Microfinance","Export credit","Accounting/auditing","EXIM services"],
+    "Renewable Energy": ["Wind power generation","Solar installers"],
+    "Mineral Processing": ["Limestone processing","Quartz","Feldspar","Gypsum"]
+  },
+  "Professional & IT Services": {
+    "Consulting & Legal": ["Legal consultants","ISO / Certification / Compliance","Placement consultants"],
+    "Technology & Marketing": ["IT services","Website dev/SEO","Digital marketing","Advertising"]
+  }
+};
+function mains(){ return Object.keys(CATEGORY_TREE); }
+function subs(main){ return CATEGORY_TREE[main] ? Object.keys(CATEGORY_TREE[main]) : []; }
+function deeps(main, sub){ return (CATEGORY_TREE[main] && CATEGORY_TREE[main][sub]) ? CATEGORY_TREE[main][sub] : []; }
+
+/* ----------------- suggestion helpers ----------------- */
+const mainInput = document.getElementById('mainInput'), subInput = document.getElementById('subInput'), deepInput = document.getElementById('deepInput');
+const mainSug = document.getElementById('mainSug'), subSug = document.getElementById('subSug'), deepSug = document.getElementById('deepSug');
+function renderSug(container, list, onClick){
+  container.innerHTML = '';
+  if(!list || list.length === 0){ container.style.display = 'none'; return; }
+  list.forEach(item=>{
+    const d = document.createElement('div'); d.className = 'sug-item'; d.innerText = item;
+    d.addEventListener('click', ()=> onClick(item));
+    container.appendChild(d);
+  });
+  container.style.display = 'block';
+}
+function filterList(list, q){ q = (q||'').trim().toLowerCase(); if(!q) return list.slice(0,40); return list.filter(it => it.toLowerCase().includes(q)).slice(0,40); }
+
+mainInput.addEventListener('input', e=>{
+  const q = e.target.value;
+  if((q||'').trim().length < 1){ mainSug.style.display='none'; return; }
+  renderSug(mainSug, filterList(mains(), q), val=>{
+    mainInput.value = val; mainSug.style.display='none';
+    renderSug(subSug, subs(val), sv=>{ subInput.value = sv; subSug.style.display='none'; renderSug(deepSug, deeps(val, sv), dv=>{ deepInput.value = dv; deepSug.style.display='none'; }); });
+  });
+});
+subInput.addEventListener('input', e=>{
+  const q = e.target.value; const list = subs(mainInput.value);
+  if(!list.length || (q||'').trim().length < 1){ subSug.style.display='none'; return; }
+  renderSug(subSug, filterList(list, q), val=>{ subInput.value = val; subSug.style.display='none'; renderSug(deepSug, deeps(mainInput.value, val), dv=>{ deepInput.value = dv; deepSug.style.display='none'; }); });
+});
+deepInput.addEventListener('input', e=>{
+  const q = e.target.value; const list = deeps(mainInput.value, subInput.value) || [];
+  if((q||'').trim().length < 1){ deepSug.style.display='none'; return; }
+  renderSug(deepSug, filterList(list, q), val=>{ deepInput.value = val; deepSug.style.display='none'; });
+});
+document.addEventListener('click', (ev)=>{ if(!ev.target.closest('.suggestions') && !ev.target.closest('.sug-list')){ mainSug.style.display='none'; subSug.style.display='none'; deepSug.style.display='none'; } });
+
+/* ----------------- images ----------------- */
+const imgInput = document.getElementById('imgInput'), imgGrid = document.getElementById('imgGrid');
+let images = [];
+imgInput.addEventListener('change', (e)=>{
+  const files = Array.from(e.target.files || []);
+  for(const f of files){
+    if(images.length >= 3){ showToast('Maximum 3 images allowed'); break; }
+    if(!f.type.startsWith('image/')) continue;
+    const reader = new FileReader();
+    reader.onload = ev=>{ images.push(ev.target.result); renderImages(); };
+    reader.readAsDataURL(f);
+  }
+  imgInput.value = '';
+});
+function renderImages(){ imgGrid.innerHTML = ''; images.forEach((url,idx)=>{ const d = document.createElement('div'); d.className = 'thumb'; d.innerHTML = `<img src="${url}" alt="img"><div class="del">✕</div>`; d.querySelector('.del').addEventListener('click', ()=>{ images.splice(idx,1); renderImages(); }); imgGrid.appendChild(d); }); }
+
+/* ----------------- voice recording ----------------- */
+const recBtn = document.getElementById('recBtn'), stopRecBtn = document.getElementById('stopRecBtn'), transcribeBtn = document.getElementById('transcribeBtn');
+const audioArea = document.getElementById('audioArea'), recStatus = document.getElementById('recStatus');
+let mediaRecorder=null, audioChunks=[], recordedURL=null;
+recBtn.addEventListener('click', async ()=>{ try{ const stream = await navigator.mediaDevices.getUserMedia({ audio:true }); mediaRecorder = new MediaRecorder(stream); audioChunks=[]; mediaRecorder.ondataavailable = e=> audioChunks.push(e.data); mediaRecorder.onstop = ()=>{ const blob = new Blob(audioChunks,{type:'audio/webm'}); recordedURL = URL.createObjectURL(blob); audioArea.innerHTML = `<audio controls src="${recordedURL}"></audio>`; recStatus.innerText='Recorded'; stopRecBtn.disabled=true; recBtn.disabled=false; showToast('Voice recorded (temporary)'); }; mediaRecorder.start(); recStatus.innerText='Recording...'; recBtn.disabled=true; stopRecBtn.disabled=false; }catch(err){ console.error(err); showToast('Mic access blocked or not available'); } });
+stopRecBtn.addEventListener('click', ()=>{ if(mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop(); });
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+if(SpeechRecognition){
+  transcribeBtn.addEventListener('click', ()=>{ const r = new SpeechRecognition(); r.lang='en-IN'; r.interimResults=false; r.maxAlternatives=1; r.onstart = ()=>{ recStatus.innerText='Listening...'; transcribeBtn.disabled=true; }; r.onresult = (ev)=>{ const txt = ev.results[0][0].transcript; document.getElementById('desc').value = (document.getElementById('desc').value ? document.getElementById('desc').value + '\n' : '') + txt; showToast('Transcription added to description'); }; r.onerror = (e)=>{ console.error(e); showToast('Transcription error'); transcribeBtn.disabled=false; }; r.onend = ()=>{ recStatus.innerText=''; transcribeBtn.disabled=false; }; try{ r.start(); }catch(err){ showToast('Speech recognition failed to start'); transcribeBtn.disabled=false; } });
+} else { transcribeBtn.addEventListener('click', ()=> showToast('Speech recognition not supported (use Chrome)')); }
+
+/* ----------------- map & pincode ----------------- */
+const PINCODE_DATA = {
+  "641602": {lat:11.1085, lon:77.3411, place:"Tiruppur"},
+  "641654": {lat:11.1930, lon:77.3098, place:"Avinashi"},
+  "641664": {lat:10.9955, lon:77.3294, place:"Palladam"},
+  "641001": {lat:11.0168, lon:76.9558, place:"Coimbatore"},
+  "638001": {lat:11.3410, lon:77.7172, place:"Erode"},
+  "641659": {lat:11.0810, lon:77.3276, place:"Kangeyam"}
+};
+function toRad(d){ return d*Math.PI/180; }
+function haversineKm(lat1,lon1,lat2,lon2){ const R=6371; const dLat=toRad(lat2-lat1); const dLon=toRad(lon2-lon1); const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2; const c=2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); return R*c; }
+function nearestPincode(lat,lon){ let best=null,bestD=Infinity; for(const p in PINCODE_DATA){ const g=PINCODE_DATA[p]; const d=haversineKm(lat,lon,g.lat,g.lon); if(d<bestD){ bestD=d; best={pincode:p,place:g.place,distKm:d}; } } return best; }
+
+/* leaflet */
+const map = L.map('map',{zoomControl:true}).setView([11.1085,77.3411],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:''}).addTo(map);
+const marker = L.marker([11.1085,77.3411]).addTo(map);
+let circle = L.circle([11.1085,77.3411],{radius:5000,color:'#ff7b00',opacity:0.6,fillOpacity:0.06}).addTo(map);
+function updateMapByPincode(pin,km){
+  const g = PINCODE_DATA[pin];
+  if(g){ marker.setLatLng([g.lat,g.lon]); circle.setLatLng([g.lat,g.lon]); circle.setRadius((km||5)*1000); map.setView([g.lat,g.lon],12); document.getElementById('mapOverlay').innerText = `${g.place} (${pin})`; }
+  else { document.getElementById('mapOverlay').innerText = 'Tiruppur (default)'; }
+}
+document.getElementById('pincode').addEventListener('change', ()=> updateMapByPincode(document.getElementById('pincode').value.trim(), parseFloat(document.getElementById('radius').value||5)));
+document.getElementById('radius').addEventListener('input', ()=> circle.setRadius((parseFloat(document.getElementById('radius').value)||5)*1000));
+updateMapByPincode('641602',5);
+
+/* live location */
+document.getElementById('liveLoc').addEventListener('click', ()=>{
+  const btn = document.getElementById('liveLoc'); if(!navigator.geolocation) return showToast('Geolocation not supported');
+  btn.disabled = true; btn.innerText = 'Locating...';
+  navigator.geolocation.getCurrentPosition((pos)=>{
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    marker.setLatLng([lat,lon]); circle.setLatLng([lat,lon]); map.setView([lat,lon],13);
+    const nearest = nearestPincode(lat,lon);
+    if(nearest){ document.getElementById('pincode').value = nearest.pincode; document.getElementById('radius').value = Math.round(Math.max(5, nearest.distKm + 2)); updateMapByPincode(nearest.pincode, document.getElementById('radius').value); document.getElementById('mapOverlay').innerText = `My Location • ${nearest.place} (${nearest.pincode})`; showToast(`Location set to ${nearest.place} (${nearest.pincode})`); }
+    else { document.getElementById('mapOverlay').innerText = 'My Location'; showToast('Location found; pincode not detected'); }
+    btn.disabled=false; btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Live Location';
+  }, (err)=>{ console.error(err); showToast('Unable to get location'); btn.disabled=false; btn.innerHTML = '<i class="fa-solid fa-location-crosshairs"></i> Live Location'; }, {enableHighAccuracy:true, timeout:10000});
+});
+
+/* zoom home */
+document.getElementById('zoomHome').addEventListener('click', ()=> { updateMapByPincode('641602',5); map.setZoom(12); });
+
+/* ----------------- toasts ----------------- */
+const toasts = document.getElementById('toasts');
+function showToast(msg,duration=3000){ const t = document.createElement('div'); t.className='toast'; t.innerText = msg; toasts.appendChild(t); setTimeout(()=> t.classList.add('show'), 20); setTimeout(()=> { t.classList.remove('show'); setTimeout(()=> t.remove(), 300); }, duration); }
+
+/* ----------------- posting logic ----------------- */
+document.getElementById('postNow').addEventListener('click', ()=>{
+  const title = document.getElementById('title').value.trim();
+  const main = document.getElementById('mainInput').value.trim();
+  const sub = document.getElementById('subInput').value.trim();
+  const deep = document.getElementById('deepInput').value.trim();
+  const pincode = document.getElementById('pincode').value.trim();
+  if(!title || !main || !sub || !deep || !pincode) return showToast('Please fill Title, Category (Main/Sub/Deep) and Pincode');
+  if(getWallet() < 1) return showToast('Posting costs ₹1. Please top-up.');
+  const posts = JSON.parse(localStorage.getItem(POSTS_KEY) || '[]');
+  const post = { id:'p_'+Date.now(), title, main, sub, deep, pincode, radius:parseFloat(document.getElementById('radius').value||5), imgs: images.slice(), recorded: (recordedURL||null), mode: (localStorage.getItem('orc_mode')||'consumer'), created: new Date().toISOString() };
+  posts.unshift(post); localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+  setWallet(getWallet() - 1); showToast('Post created — ₹1 deducted');
+  // reset form fields but keep map
+  document.getElementById('title').value=''; document.getElementById('desc').value=''; document.getElementById('mainInput').value=''; document.getElementById('subInput').value=''; document.getElementById('deepInput').value=''; document.getElementById('pincode').value=''; document.getElementById('contact').value='';
+  images = []; renderImages(); audioArea.innerHTML=''; recordedURL=null;
+});
+
+/* ----------------- scroll-to-top ----------------- */
+const scrollTop = document.getElementById('scrollTop');
+main.addEventListener('scroll', ()=> {
+  if(main.scrollTop > 300){ scrollTop.classList.add('show'); } else { scrollTop.classList.remove('show'); }
+});
+scrollTop.addEventListener('click', ()=> { main.scrollTo({ top:0, behavior:'smooth' }); });
+
+/* ----------------- mode pill ----------------- */
+const modePill = document.getElementById('modePill');
+function applyMode(){ const m = localStorage.getItem('orc_mode') || 'consumer'; const knob = modePill.querySelector('.knob'); if(m === 'industrial'){ knob.style.left='32px'; document.getElementById('modeIcon').innerText='🏭'; document.getElementById('modeText').innerText='Industrial'; } else { knob.style.left='4px'; document.getElementById('modeIcon').innerText='🏠'; document.getElementById('modeText').innerText='Consumer'; } }
+if(!localStorage.getItem('orc_mode')) localStorage.setItem('orc_mode','consumer');
+applyMode();
+modePill.addEventListener('click', ()=> { const cur = localStorage.getItem('orc_mode')==='consumer' ? 'industrial' : 'consumer'; localStorage.setItem('orc_mode', cur); applyMode(); });
+
+/* ----------------- initial seed and render ----------------- */
+if(JSON.parse(localStorage.getItem(POSTS_KEY) || '[]').length === 0){
+  localStorage.setItem(POSTS_KEY, JSON.stringify([{ id:'seed', title:'Demo - Need 200 T-shirts', contact:'8887776666', desc:'Need 200 white T-shirts', main:'Textiles and Apparels', sub:'Garment Manufacturing & Production', deep:'Knitwear - T-shirts', pincode:'641602', radius:5, imgs:[], created:new Date().toISOString() }]));
+}
+renderImages();
+setWallet(getWallet());
+
+</script>
+</body>
+</html>

@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>OneRupee Connect — Admin Console</title>
+
+<!-- Inter font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+  :root{
+    --bg:#071029;           /* deep navy */
+    --surface:#0f1b2b;      /* sidebar */
+    --panel:#e8eef6;        /* card background (light) */
+    --muted:#94a3b8;
+    --accent:#1e90ff;       /* blue accent */
+    --accent-2:#0ea5e9;
+    --danger:#ff5c5c;
+    --glass: rgba(255,255,255,0.06);
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;smooth-font-smoothing:antialiased;background:var(--bg);color:#e6eef6}
+  a{color:inherit;text-decoration:none}
+  .admin-wrap{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+  .sidebar{
+    width:260px;background:linear-gradient(180deg,var(--surface),#0b2339);padding:22px 18px;border-right:1px solid rgba(255,255,255,0.03);position:fixed;left:0;top:0;bottom:0;overflow:auto;
+  }
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .brand .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;color:#021124;font-weight:800}
+  .brand .title{font-weight:700;font-size:16px}
+  .sidebar .nav{margin-top:14px;display:flex;flex-direction:column;gap:6px}
+  .nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);cursor:pointer;font-weight:600}
+  .nav-btn i{width:22px;text-align:center}
+  .nav-btn.active{background:rgba(255,255,255,0.03);color:var(--panel);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.02)}
+  .nav-btn:hover{background:rgba(255,255,255,0.02)}
+  .sidebar .spacer{height:14px}
+
+/* TOPBAR */
+  .topbar{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;margin-left:260px;border-bottom:1px solid rgba(255,255,255,0.03);background:linear-gradient(180deg,rgba(0,0,0,0.02),transparent)}
+  .topbar .left{display:flex;align-items:center;gap:14px}
+  .topbar .title{font-weight:700;font-size:15px}
+  .topbar .right{display:flex;align-items:center;gap:12px}
+  .badge{background:var(--accent);color:#021124;padding:6px 10px;border-radius:999px;font-weight:700}
+
+/* MAIN AREA */
+  .main{flex:1;margin-left:260px;padding:22px 28px 80px;min-height:calc(100vh - 72px);background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));}
+  .kit{display:flex;gap:18px;flex-wrap:wrap}
+  .card{background:var(--panel);color:#0b2136;border-radius:var(--radius);padding:16px;border:1px solid rgba(13,28,45,0.06);box-shadow: 0 6px 22px rgba(4,12,24,0.20)}
+  .card.sm{padding:10px}
+  .stat{display:flex;flex-direction:column;gap:6px}
+  .stat .num{font-weight:800;font-size:20px}
+  .muted{color:var(--muted);font-size:13px}
+
+/* TABLE */
+  .table{width:100%;border-collapse:collapse;background:transparent;margin-top:12px}
+  .table th, .table td{padding:10px 12px;border-bottom:1px solid rgba(11,18,32,0.04);text-align:left;font-size:14px}
+  .table th{font-weight:700;color:#75f565}
+  .small-muted{color:var(--muted);font-size:13px}
+  .btn{padding:8px 10px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+  .btn.primary{background:var(--accent);color:#021124}
+  .btn.ghost{background:transparent;border:1px solid rgba(11,18,32,0.06);color:#a9a9a9}
+  .btn.danger{background:var(--danger);color:white}
+
+/* INPUTS */
+  .row{display:flex;gap:12px;align-items:center}
+  input[type="text"], input[type="number"], select, textarea{padding:8px 10px;border-radius:8px;border:1px solid rgba(11,18,32,0.06);font-size:14px;outline:none;width:100%}
+  textarea{min-height:100px;resize:vertical}
+
+/* MODAL */
+  .modal-backdrop{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(2,6,23,0.6);display:flex;align-items:center;justify-content:center;z-index:9999}
+  .modal{width:920px;max-width:94%;border-radius:10px;overflow:hidden}
+
+/* utility */
+  .flex{display:flex;align-items:center;gap:12px}
+  .gap-8{gap:8px}
+  .w-40{width:40px}
+  .text-right{text-align:right}
+  .small{font-size:13px}
+  .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-weight:700;color:var(--panel)}
+  .status-pending{background:#ffd873;color:#4a3410;padding:6px 10px;border-radius:999px;font-weight:700}
+  .status-approved{background:#baf3c7;color:#053b10;padding:6px 10px;border-radius:999px;font-weight:700}
+  .status-rejected{background:#ffd6d6;color:#7a1b1b;padding:6px 10px;border-radius:999px;font-weight:700}
+
+/* responsive */
+  @media(max-width:1000px){
+    .sidebar{display:none}
+    .topbar{margin-left:0}
+    .main{margin-left:0;padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<div class="admin-wrap">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">AC</div>
+      <div>
+        <div class="title">OneRupee — Admin</div>
+        <div class="small-muted" style="font-size:12px">Console</div>
+      </div>
+    </div>
+
+    <div class="nav">
+      <div class="nav-btn active" data-section="overview"><i class="fa-solid fa-gauge"></i> Overview</div>
+      <div class="nav-btn" data-section="posts"><i class="fa-solid fa-newspaper"></i> Posts</div>
+      <div class="nav-btn" data-section="listings"><i class="fa-solid fa-store"></i> Listings</div>
+      <div class="nav-btn" data-section="users"><i class="fa-solid fa-users"></i> Users</div>
+      <div class="nav-btn" data-section="transactions"><i class="fa-solid fa-wallet"></i> Transactions</div>
+      <div class="nav-btn" data-section="support"><i class="fa-solid fa-headset"></i> Support</div>
+      <div class="nav-btn" data-section="alerts"><i class="fa-solid fa-bell"></i> Alerts <span id="alertsBadge" style="margin-left:auto"></span></div>
+      <div class="nav-btn" data-section="settings"><i class="fa-solid fa-gear"></i> Settings</div>
+      <div class="spacer"></div>
+      <div style="margin-top:8px" class="small-muted">Local demo — data stored in localStorage</div>
+    </div>
+  </aside>
+
+  <!-- CONTENT -->
+  <div style="flex:1;width:100%">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="left">
+        <div class="title">OneRupee Connect — Admin Console</div>
+        <div class="small-muted" style="margin-left:8px" id="todayDate"></div>
+      </div>
+      <div class="right">
+        <div class="small-muted" id="sysSummary"></div>
+        <div class="badge" id="totalUsersBadge">0</div>
+        <div style="width:10px"></div>
+        <div class="pill">Admin</div>
+      </div>
+    </div>
+
+    <!-- MAIN AREA -->
+    <main class="main" id="main">
+
+      <!-- Overview -->
+      <section id="section-overview" class="section">
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <div class="card" style="flex:1;min-width:180px">
+            <div class="stat"><div class="muted">Total Users</div><div class="num" id="statUsers">0</div></div>
+          </div>
+          <div class="card" style="flex:1;min-width:180px">
+            <div class="stat"><div class="muted">Active Posts</div><div class="num" id="statPosts">0</div></div>
+          </div>
+          <div class="card" style="flex:1;min-width:180px">
+            <div class="stat"><div class="muted">Pending Approvals</div><div class="num" id="statPending">0</div></div>
+          </div>
+          <div class="card" style="flex:1;min-width:180px">
+            <div class="stat"><div class="muted">Total Wallet</div><div class="num" id="statWallet">₹0.00</div></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:18px;margin-top:18px;align-items:flex-start">
+          <div class="card" style="flex:1;min-width:420px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:800">Recent Activity</div>
+              <div class="small-muted">Live</div>
+            </div>
+            <div id="recentActivity" style="margin-top:12px"></div>
+          </div>
+
+          <div class="card" style="width:360px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:800">Quick Actions</div>
+              <div class="small-muted">Admin tools</div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+              <button class="btn primary" id="btnViewPending">View Pending Posts</button>
+              <button class="btn ghost" id="btnViewSupport">Open Support Inbox</button>
+              <button class="btn ghost" id="btnExport">Export All Data</button>
+              <button class="btn ghost" id="btnClearDemo">Reset Demo Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Posts -->
+      <section id="section-posts" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:18px">Posts — Approval Queue</div>
+          <div class="row gap-8">
+            <select id="postsFilter"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+            <input type="text" id="postsSearch" placeholder="Search title or user">
+            <button class="btn primary" id="refreshPosts">Refresh</button>
+          </div>
+        </div>
+
+        <table class="table" id="postsTable" style="margin-top:12px">
+          <thead><tr><th>Title</th><th>User</th><th>Category</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Listings -->
+      <section id="section-listings" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:18px">Listings</div>
+          <div class="row gap-8">
+            <select id="listingsFilter"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+            <input type="text" id="listingsSearch" placeholder="Search listing or owner">
+            <button class="btn primary" id="refreshListings">Refresh</button>
+          </div>
+        </div>
+
+        <table class="table" id="listingsTable" style="margin-top:12px">
+          <thead><tr><th>Business</th><th>Owner</th><th>Category</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Users -->
+      <section id="section-users" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:18px">Users</div>
+          <div class="row gap-8">
+            <select id="usersFilter"><option value="all">All</option><option value="active">Active</option><option value="blocked">Blocked</option></select>
+            <input type="text" id="usersSearch" placeholder="Search by name or phone">
+            <button class="btn primary" id="refreshUsers">Refresh</button>
+          </div>
+        </div>
+
+        <table class="table" id="usersTable" style="margin-top:12px">
+          <thead><tr><th>User</th><th>Phone</th><th>Wallet</th><th>Posts</th><th>Listings</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Transactions -->
+      <section id="section-transactions" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:18px">Transactions</div>
+          <div class="small-muted">Sorted by recent</div>
+        </div>
+
+        <table class="table" id="txTable" style="margin-top:12px">
+          <thead><tr><th>ID</th><th>User</th><th>Type</th><th>Amount</th><th>Note</th><th>Date</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Support -->
+      <section id="section-support" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:18px">Support Requests</div>
+          <div class="small-muted">User-submitted help tickets</div>
+        </div>
+
+        <table class="table" id="supportTable" style="margin-top:12px">
+          <thead><tr><th>ID</th><th>Name</th><th>Email/Phone</th><th>Message</th><th>Date</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Alerts -->
+      <section id="section-alerts" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800;font-size:18px">Alerts — Inactive Posts</div>
+          <div class="small-muted">Configured inactivity threshold will be applied</div>
+        </div>
+
+        <table class="table" id="alertsTable" style="margin-top:12px">
+          <thead><tr><th>Post</th><th>User</th><th>Reason</th><th>Created</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- Settings -->
+      <section id="section-settings" class="section" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-weight:800;font-size:18px">Settings</div>
+          <div class="small-muted">Configure system-wide parameters</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="card">
+            <div style="font-weight:700">Posting & Pricing</div>
+            <div style="margin-top:10px;display:grid;gap:8px">
+              <label class="small-muted">Post expiry (hours)</label>
+              <input type="number" id="cfgExpiry" min="1" />
+              <label class="small-muted">Cost per post (₹)</label>
+              <input type="number" id="cfgCostPost" min="0" step="0.5" />
+              <label class="small-muted">Cost to reveal contact (₹)</label>
+              <input type="number" id="cfgCostReveal" min="0" step="0.5" />
+              <label class="small-muted">Free credits per new user (₹)</label>
+              <input type="number" id="cfgFreeCredit" min="0" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700">Alerts & Notifications</div>
+            <div style="margin-top:10px;display:grid;gap:8px">
+              <label class="small-muted">Alert when post inactive (hours)</label>
+              <input type="number" id="cfgInactive" min="1" />
+              <label class="small-muted">Notification check interval (mins)</label>
+              <input type="number" id="cfgNotif" min="1" />
+              <label class="small-muted">Auto-notify admin by badge (on/off)</label>
+              <select id="cfgBadge"><option value="1">On</option><option value="0">Off</option></select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700">System & Appearance</div>
+            <div style="margin-top:10px;display:grid;gap:8px">
+              <label class="small-muted">Theme</label>
+              <select id="cfgTheme"><option value="dark">Admin Dark</option><option value="light">Light</option></select>
+              <label class="small-muted">Notification sound</label>
+              <select id="cfgSound"><option value="1">On</option><option value="0">Off</option></select>
+              <label class="small-muted">Default timezone</label>
+              <input type="text" id="cfgTZ" placeholder="Asia/Kolkata" />
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700">Maintenance</div>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+              <div class="small-muted">Export or reset demo data</div>
+              <div style="display:flex;gap:8px">
+                <button class="btn ghost" id="btnExportJSON">Export JSON</button>
+                <button class="btn ghost" id="btnImportJSON">Import JSON</button>
+                <input type="file" id="importFile" accept=".json" style="display:none"/>
+                <button class="btn danger" id="btnClearAll">Clear All Data</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px" class="small-muted">Note: Settings are saved to localStorage key <code>or_admin_config_v1</code>.</div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- Modal area -->
+<div id="modalRoot" style="display:none"></div>
+
+<script>
+/* ===========================
+   Admin Console JS (single-file)
+   Keys used in localStorage:
+   - or_users_v1
+   - or_posts_v1
+   - or_listings_v1
+   - or_txn_v1
+   - or_support_v1
+   - or_admin_config_v1
+   - or_admin_alerts_v1
+   =========================== */
+
+/* ---------- Utilities ---------- */
+function uid(prefix='id'){ return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function now(){ return new Date().toISOString(); }
+function $q(sel,root=document){ return root.querySelector(sel); }
+function $qa(sel,root=document){ return Array.from(root.querySelectorAll(sel)); }
+function save(key,val){ localStorage.setItem(key, JSON.stringify(val)); }
+function load(key, fallback){ try{ const v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : (v || fallback); } catch(e){ return fallback; } }
+
+/* ---------- Default config ---------- */
+const DEFAULT_CFG = {
+  inactiveHours: 6,
+  postExpiryHours: 24,
+  costPerPost: 1,
+  costPerReveal: 1,
+  freeCreditsPerUser: 100,
+  notificationIntervalMins: 5, // for demo use short interval
+  badgeNotify: 1,
+  theme: 'dark',
+  soundNotify: 0,
+  tz: 'Asia/Kolkata'
+};
+
+function getConfig(){ return load('or_admin_config_v1', DEFAULT_CFG); }
+function setConfig(cfg){ save('or_admin_config_v1', cfg); }
+
+/* ---------- Seed demo data if missing ---------- */
+function seedDemoData(){
+  if(!localStorage.getItem('or_users_v1')){
+    const users = [
+      { id:'usr_alex', name:'Alex Kumar', phone:'+91 98400 11111', wallet:120, blocked:false, joined:now() },
+      { id:'usr_sudha', name:'Sudha Retail', phone:'+91 98400 22222', wallet:45, blocked:false, joined:now() },
+      { id:'usr_ravi', name:'Ravi Traders', phone:'+91 98400 33333', wallet:200, blocked:false, joined:now() }
+    ];
+    save('or_users_v1', users);
+  }
+  if(!localStorage.getItem('or_posts_v1')){
+    const posts = [
+      { id:uid('p'), userId:'usr_alex', title:'Need a large wooden bed', desc:'Urgent delivery within 3 days', main:'Furniture', sub:'Beds', created:new Date(Date.now()-1000*60*60*8).toISOString(), status:'pending', responses:0, notifiedAdmin:false },
+      { id:uid('p'), userId:'usr_sudha', title:'Bulk pillows required', desc:'1000 pcs, medium size', main:'Home', sub:'Bedding', created:new Date(Date.now()-1000*60*60*2).toISOString(), status:'pending', responses:1, notifiedAdmin:false },
+      { id:uid('p'), userId:'usr_ravi', title:'Need cotton yarn', desc:'20kg lots', main:'Textiles', sub:'Raw Material', created:now(), status:'approved', responses:2, notifiedAdmin:false },
+    ];
+    save('or_posts_v1', posts);
+  }
+  if(!localStorage.getItem('or_listings_v1')){
+    const listings = [
+      { id:uid('l'), userId:'usr_ravi', title:'Ravi Textiles', category:'Textiles', created:now(), status:'approved' }
+    ];
+    save('or_listings_v1', listings);
+  }
+  if(!localStorage.getItem('or_txn_v1')){
+    const tx = [
+      { id:uid('t'), userId:'usr_alex', type:'credit', amount:120, note:'Initial demo credits', date:now() },
+      { id:uid('t'), userId:'usr_ravi', type:'credit', amount:200, note:'Initial demo credits', date:now() }
+    ];
+    save('or_txn_v1', tx);
+  }
+  if(!localStorage.getItem('or_support_v1')){
+    const sup = [
+      { id:uid('s'), name:'Kumar', contact:'+91 90000 11111', message:'Wallet not reflected after top-up', date:new Date(Date.now()-1000*60*60*1).toISOString(), status:'new' }
+    ];
+    save('or_support_v1', sup);
+  }
+  if(!localStorage.getItem('or_admin_config_v1')) setConfig(DEFAULT_CFG);
+  if(!localStorage.getItem('or_admin_alerts_v1')) save('or_admin_alerts_v1', []);
+}
+
+/* ---------- Data helpers ---------- */
+function users(){ return load('or_users_v1', []); }
+function posts(){ return load('or_posts_v1', []); }
+function listings(){ return load('or_listings_v1', []); }
+function txns(){ return load('or_txn_v1', []); }
+function supports(){ return load('or_support_v1', []); }
+function alerts(){ return load('or_admin_alerts_v1', []); }
+function setUsers(v){ save('or_users_v1', v); }
+function setPosts(v){ save('or_posts_v1', v); }
+function setListings(v){ save('or_listings_v1', v); }
+function setTxns(v){ save('or_txn_v1', v); }
+function setSupports(v){ save('or_support_v1', v); }
+function setAlerts(v){ save('or_admin_alerts_v1', v); }
+
+/* ---------- Transaction & Wallet utils ---------- */
+function addTxn(userId, type, amount, note){
+  const arr = txns();
+  arr.unshift({ id:uid('t'), userId, type, amount:parseFloat(amount), note, date:now() });
+  setTxns(arr);
+}
+function adjustWallet(userId, delta, note='Admin adjustment'){
+  const us = users(); const u = us.find(x=>x.id===userId);
+  if(!u) return;
+  u.wallet = Math.max(0, (parseFloat(u.wallet||0) + parseFloat(delta)));
+  setUsers(us);
+  addTxn(userId, delta >= 0 ? 'credit' : 'debit', Math.abs(delta), note);
+  renderUsers(); refreshOverview();
+}
+
+/* ---------- Alerts engine ---------- */
+function addAdminAlert(post, reason){
+  const arr = alerts();
+  arr.unshift({ id: uid('alert'), postId: post.id, title: post.title, userId: post.userId, reason, created: now(), status:'new' });
+  setAlerts(arr);
+  updateAlertsBadge();
+}
+function updateAlertsBadge(){ const a = alerts().filter(x=>x.status==='new').length; document.getElementById('alertsBadge').innerHTML = a ? `<span class="pill" style="background:var(--danger);color:white">${a} new</span>` : ''; }
+
+/* Check inactive posts based on config */
+function checkInactivePosts(){
+  const cfg = getConfig();
+  const limit = parseFloat(cfg.inactiveHours || DEFAULT_CFG.inactiveHours);
+  const postsArr = posts();
+  const nowts = Date.now();
+  let changed = false;
+  postsArr.forEach(p=>{
+    if(p.notifiedAdmin) return;
+    // only pending posts to alert (optional)
+    if(p.status && p.status !== 'pending') return;
+    const created = new Date(p.created).getTime();
+    const hours = (nowts - created) / (1000*60*60);
+    if(hours >= limit){
+      p.notifiedAdmin = true;
+      addAdminAlert(p, `No interaction for ${limit} hours`);
+      changed = true;
+    }
+  });
+  if(changed) setPosts(postsArr);
+}
+
+/* Auto-expire posts older than expiry setting */
+function expireOldPosts(){
+  const cfg = getConfig(); const limit = parseFloat(cfg.postExpiryHours || DEFAULT_CFG.postExpiryHours);
+  const postsArr = posts();
+  const nowts = Date.now();
+  let changed = false;
+  postsArr.forEach(p=>{
+    if(p.status === 'expired') return;
+    const created = new Date(p.created).getTime();
+    const hours = (nowts - created) / (1000*60*60);
+    if(hours >= limit && p.status !== 'approved'){
+      p.status = 'expired';
+      changed = true;
+    }
+  });
+  if(changed) setPosts(postsArr);
+}
+
+/* Periodic check set by config */
+let alertIntervalHandle = null;
+function scheduleAlertChecker(){
+  if(alertIntervalHandle) clearInterval(alertIntervalHandle);
+  const cfg = getConfig();
+  const mins = parseFloat(cfg.notificationIntervalMins || cfg.notificationIntervalMins) || DEFAULT_CFG.notificationIntervalMins;
+  // run immediately and then schedule
+  runChecks();
+  alertIntervalHandle = setInterval(runChecks, Math.max(1000*60, mins*60*1000));
+}
+function runChecks(){
+  checkInactivePosts();
+  expireOldPosts();
+  renderAlerts();
+  updateAlertsBadge();
+}
+
+/* ---------- Rendering functions ---------- */
+function refreshOverview(){
+  $q('#statUsers').innerText = users().length;
+  $q('#statPosts').innerText = posts().filter(p=>p.status !== 'expired').length;
+  $q('#statPending').innerText = posts().filter(p=>p.status === 'pending').length + listings().filter(l=>l.status === 'pending').length;
+  const totalWallet = users().reduce((s,u)=>s + (parseFloat(u.wallet||0)), 0);
+  $q('#statWallet').innerText = '₹' + totalWallet.toFixed(2);
+  $q('#totalUsersBadge').innerText = users().length;
+  // recent activity
+  const recent = [].concat(txns().slice(0,6).map(t=>({type:'txn', t})), posts().slice(0,6).map(p=>({type:'post', p}))).slice(0,8);
+  const el = $q('#recentActivity'); el.innerHTML = '';
+  recent.forEach(it=>{
+    const div = document.createElement('div'); div.style.padding='8px 6px'; div.style.borderBottom='1px dashed rgba(11,18,32,0.03)';
+    if(it.type === 'txn'){ div.innerHTML = `<div style="font-weight:700">Txn ₹${it.t.amount} — ${it.t.type}</div><div class="small-muted">${it.t.note} • ${new Date(it.t.date).toLocaleString()}</div>`; }
+    else { div.innerHTML = `<div style="font-weight:700">${it.p.title}</div><div class="small-muted">${it.p.main || ''} • ${new Date(it.p.created).toLocaleString()}</div>`; }
+    el.appendChild(div);
+  });
+}
+
+/* Render posts table */
+function renderPosts(){
+  const tbody = $q('#postsTable tbody'); tbody.innerHTML = '';
+  const q = $q('#postsSearch').value.trim().toLowerCase();
+  const filter = $q('#postsFilter').value;
+  posts().forEach(p=>{
+    if(filter !== 'all' && p.status !== filter) return;
+    const u = users().find(x=>x.id === p.userId) || { name:'Unknown' };
+    if(q && !(p.title.toLowerCase().includes(q) || (u.name||'').toLowerCase().includes(q))) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="max-width:280px">${escapeHtml(p.title)}<div class="small-muted">${escapeHtml(p.desc||'')}</div></td>
+      <td>${escapeHtml(u.name || '')}</td>
+      <td>${escapeHtml((p.main||'') + (p.sub ? ' › ' + p.sub : ''))}</td>
+      <td>${new Date(p.created).toLocaleString()}</td>
+      <td>${statusBadge(p.status||'pending')}</td>
+      <td></td>`;
+    const actionsTd = tr.querySelector('td:last-child');
+    // approve
+    const btnApprove = document.createElement('button'); btnApprove.className='btn primary'; btnApprove.innerText='Approve';
+    btnApprove.onclick = ()=>{ p.status='approved'; setPosts(posts()); addTxn(p.userId,'debit',(getConfig().costPerPost||1),'Post charge'); renderPosts(); refreshOverview(); };
+    // reject
+    const btnReject = document.createElement('button'); btnReject.className='btn ghost'; btnReject.innerText='Reject';
+    btnReject.onclick = ()=>{ p.status='rejected'; setPosts(posts()); renderPosts(); refreshOverview(); };
+    // view
+    const btnView = document.createElement('button'); btnView.className='btn ghost'; btnView.innerText='View';
+    btnView.onclick = ()=> openPostModal(p);
+    // delete
+    const btnDel = document.createElement('button'); btnDel.className='btn danger'; btnDel.innerText='Delete';
+    btnDel.onclick = ()=>{ if(!confirm('Delete this post?')) return; const arr = posts().filter(x=>x.id !== p.id); setPosts(arr); renderPosts(); refreshOverview(); };
+    actionsTd.appendChild(btnView);
+    actionsTd.appendChild(document.createTextNode(' '));
+    actionsTd.appendChild(btnApprove);
+    actionsTd.appendChild(document.createTextNode(' '));
+    actionsTd.appendChild(btnReject);
+    actionsTd.appendChild(document.createTextNode(' '));
+    actionsTd.appendChild(btnDel);
+    tbody.appendChild(tr);
+  });
+}
+
+/* Render listings */
+function renderListings(){
+  const tbody = $q('#listingsTable tbody'); tbody.innerHTML = '';
+  const q = $q('#listingsSearch').value.trim().toLowerCase();
+  const filter = $q('#listingsFilter').value;
+  listings().forEach(l=>{
+    if(filter !== 'all' && l.status !== filter) return;
+    const owner = users().find(x=>x.id === l.userId) || { name:'Unknown' };
+    if(q && !( (l.title||'').toLowerCase().includes(q) || (owner.name||'').toLowerCase().includes(q) )) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(l.title)}</td><td>${escapeHtml(owner.name)}</td><td>${escapeHtml(l.category||'')}</td><td>${new Date(l.created).toLocaleString()}</td><td>${statusBadge(l.status||'pending')}</td><td></td>`;
+    const td = tr.querySelector('td:last-child');
+    const btnApp = document.createElement('button'); btnApp.className='btn primary'; btnApp.innerText='Approve';
+    btnApp.onclick = ()=>{ l.status='approved'; setListings(listings()); renderListings(); };
+    const btnRej = document.createElement('button'); btnRej.className='btn ghost'; btnRej.innerText='Reject';
+    btnRej.onclick = ()=>{ l.status='rejected'; setListings(listings()); renderListings(); };
+    const btnView = document.createElement('button'); btnView.className='btn ghost'; btnView.innerText='View';
+    btnView.onclick = ()=> openListingModal(l);
+    td.appendChild(btnView); td.appendChild(document.createTextNode(' ')); td.appendChild(btnApp); td.appendChild(document.createTextNode(' ')); td.appendChild(btnRej);
+    tbody.appendChild(tr);
+  });
+}
+
+/* Render users */
+function renderUsers(){
+  const tbody = $q('#usersTable tbody'); tbody.innerHTML = '';
+  const q = $q('#usersSearch').value.trim().toLowerCase();
+  const filter = $q('#usersFilter').value;
+  users().forEach(u=>{
+    if(filter === 'active' && u.blocked) return;
+    if(filter === 'blocked' && !u.blocked) return;
+    if(q && !( (u.name||'').toLowerCase().includes(q) || (u.phone||'').toLowerCase().includes(q) )) return;
+    const userPosts = posts().filter(p=>p.userId === u.id);
+    const userListings = listings().filter(l=>l.userId === u.id);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.phone)}</td><td>₹${(u.wallet||0).toFixed(2)}</td><td>${userPosts.length}</td><td>${userListings.length}</td><td></td>`;
+    const td = tr.querySelector('td:last-child');
+    const btnView = document.createElement('button'); btnView.className='btn ghost'; btnView.innerText='View';
+    btnView.onclick = ()=> openUserModal(u);
+    const btnBlock = document.createElement('button'); btnBlock.className='btn ghost'; btnBlock.innerText = u.blocked ? 'Unblock' : 'Block';
+    btnBlock.onclick = ()=>{ u.blocked = !u.blocked; setUsers(users()); renderUsers(); };
+    const btnReset = document.createElement('button'); btnReset.className='btn primary'; btnReset.innerText='Reset Wallet';
+    btnReset.onclick = ()=>{ if(!confirm('Reset wallet to 0 for this user?')) return; adjustWallet(u.id, -u.wallet, 'Reset by admin'); renderUsers(); };
+    td.appendChild(btnView); td.appendChild(document.createTextNode(' ')); td.appendChild(btnBlock); td.appendChild(document.createTextNode(' ')); td.appendChild(btnReset);
+    tbody.appendChild(tr);
+  });
+}
+
+/* Render transactions */
+function renderTx(){
+  const tbody = $q('#txTable tbody'); tbody.innerHTML = '';
+  txns().forEach(t=>{
+    const user = users().find(u=>u.id===t.userId) || { name:'Unknown' };
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(t.id)}</td><td>${escapeHtml(user.name)}</td><td>${escapeHtml(t.type)}</td><td>₹${parseFloat(t.amount).toFixed(2)}</td><td>${escapeHtml(t.note||'')}</td><td>${new Date(t.date).toLocaleString()}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* Render support messages */
+function renderSupport(){
+  const tbody = $q('#supportTable tbody'); tbody.innerHTML = '';
+  supports().forEach(s=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(s.id)}</td><td>${escapeHtml(s.name)}</td><td>${escapeHtml(s.contact)}</td><td style="max-width:420px">${escapeHtml(s.message)}</td><td>${new Date(s.date).toLocaleString()}</td><td></td>`;
+    const td = tr.querySelector('td:last-child');
+    const btnView = document.createElement('button'); btnView.className='btn ghost'; btnView.innerText='Mark Reviewed';
+    btnView.onclick = ()=>{ s.status = 'reviewed'; setSupports(supports()); renderSupport(); };
+    const btnDel = document.createElement('button'); btnDel.className='btn danger'; btnDel.innerText='Delete';
+    btnDel.onclick = ()=>{ if(!confirm('Delete support message?')) return; const arr = supports().filter(x=>x.id !== s.id); setSupports(arr); renderSupport(); };
+    td.appendChild(btnView); td.appendChild(document.createTextNode(' ')); td.appendChild(btnDel);
+    tbody.appendChild(tr);
+  });
+}
+
+/* Render alerts */
+function renderAlerts(){
+  const tbody = $q('#alertsTable tbody'); tbody.innerHTML = '';
+  alerts().forEach(a=>{
+    const p = posts().find(x=>x.id===a.postId) || { title: a.title };
+    const u = users().find(x=>x.id===a.userId) || { name:'Unknown' };
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(p.title)}</td><td>${escapeHtml(u.name)}</td><td>${escapeHtml(a.reason)}</td><td>${new Date(a.created).toLocaleString()}</td><td>${a.status}</td><td></td>`;
+    const td = tr.querySelector('td:last-child');
+    const btnResolve = document.createElement('button'); btnResolve.className='btn primary'; btnResolve.innerText='Mark Resolved';
+    btnResolve.onclick = ()=>{ a.status='resolved'; setAlerts(alerts()); renderAlerts(); updateAlertsBadge(); };
+    const btnConvert = document.createElement('button'); btnConvert.className='btn ghost'; btnConvert.innerText='Convert to Listing';
+    btnConvert.onclick = ()=>{ convertPostToListing(p); a.status='resolved'; setAlerts(alerts()); renderAlerts(); updateAlertsBadge(); renderListings(); };
+    td.appendChild(btnResolve); td.appendChild(document.createTextNode(' ')); td.appendChild(btnConvert);
+    tbody.appendChild(tr);
+  });
+}
+
+/* helpers for UI */
+function statusBadge(s){
+  if(s === 'pending') return `<span class="status-pending">Pending</span>`;
+  if(s === 'approved') return `<span class="status-approved">Approved</span>`;
+  if(s === 'rejected') return `<span class="status-rejected">Rejected</span>`;
+  if(s === 'expired') return `<span class="small-muted">Expired</span>`;
+  return `<span class="small-muted">${escapeHtml(s)}</span>`;
+}
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ---------- Modals & view details ---------- */
+function showModal(html){
+  const root = $q('#modalRoot');
+  root.style.display = 'block';
+  root.innerHTML = `<div class="modal-backdrop" onclick="closeModal(event)">
+    <div class="modal card" onclick="event.stopPropagation()">${html}</div>
+  </div>`;
+}
+function closeModal(e){ if(e) e.stopPropagation(); const root = $q('#modalRoot'); root.style.display='none'; root.innerHTML=''; }
+
+/* open post details */
+function openPostModal(p){
+  const u = users().find(x=>x.id===p.userId) || { name:'Unknown' };
+  const html = `<div style="padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">${escapeHtml(p.title)}</div><div class="small-muted">${new Date(p.created).toLocaleString()}</div></div>
+    <div style="margin-top:8px" class="small-muted">Posted by ${escapeHtml(u.name)}</div>
+    <div style="margin-top:12px">${escapeHtml(p.desc||'')}</div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" onclick="approveFromModal('${p.id}')">Approve</button>
+      <button class="btn ghost" onclick="rejectFromModal('${p.id}')">Reject</button>
+      <button class="btn ghost" onclick="convertPostToListingFromModal('${p.id}')">Convert to Listing</button>
+      <button class="btn danger" onclick="deletePostFromModal('${p.id}')">Delete</button>
+      <button class="btn ghost" onclick="closeModal()">Close</button>
+    </div>
+  </div>`;
+  showModal(html);
+}
+function approveFromModal(id){ const arr = posts(); const p = arr.find(x=>x.id===id); if(p){ p.status='approved'; setPosts(arr); addTxn(p.userId,'debit',getConfig().costPerPost || 1,'Post charge'); } closeModal(); renderPosts(); refreshOverview();}
+function rejectFromModal(id){ const arr = posts(); const p = arr.find(x=>x.id===id); if(p){ p.status='rejected'; setPosts(arr); } closeModal(); renderPosts(); refreshOverview();}
+function deletePostFromModal(id){ if(!confirm('Delete post permanently?')) return; setPosts(posts().filter(x=>x.id !== id)); closeModal(); renderPosts(); refreshOverview(); }
+function convertPostToListing(p){
+  if(!p) return;
+  const newListing = { id: uid('l'), userId: p.userId, title: p.title, category: p.main || 'General', created: now(), status:'pending' };
+  const lst = listings(); lst.unshift(newListing); setListings(lst);
+  // optionally mark post approved/resolved
+  const ps = posts(); const idx = ps.findIndex(x=>x.id===p.id); if(idx>=0){ ps[idx].status='approved'; setPosts(ps); }
+}
+function convertPostToListingFromModal(postId){ const p = posts().find(x=>x.id===postId); if(p){ convertPostToListing(p); closeModal(); renderListings(); renderPosts(); } }
+
+/* user modal */
+function openUserModal(u){
+  const html = `<div style="padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">${escapeHtml(u.name)}</div><div class="small-muted">${escapeHtml(u.phone)}</div></div>
+    <div style="margin-top:10px">Wallet: <strong>₹${(u.wallet||0).toFixed(2)}</strong></div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <input type="number" id="adjustAmt" placeholder="Amount (+/-)" />
+      <button class="btn primary" onclick="applyAdjust('${u.id}')">Apply</button>
+      <button class="btn ghost" onclick="closeModal()">Close</button>
+    </div>
+  </div>`;
+  showModal(html);
+}
+function applyAdjust(userId){
+  const v = parseFloat($q('#adjustAmt').value||0);
+  if(isNaN(v) || v === 0){ alert('Enter non-zero amount'); return; }
+  adjustWallet(userId, v, 'Admin adjusted');
+  closeModal();
+  renderUsers();
+}
+
+/* listing modal */
+function openListingModal(l){
+  const u = users().find(x=>x.id===l.userId) || { name:'Unknown' };
+  const html = `<div style="padding:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">${escapeHtml(l.title)}</div><div class="small-muted">${escapeHtml(l.category||'')}</div></div>
+    <div style="margin-top:8px" class="small-muted">Owner: ${escapeHtml(u.name)}</div>
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn primary" onclick="approveListing('${l.id}')">Approve</button>
+      <button class="btn ghost" onclick="rejectListing('${l.id}')">Reject</button>
+      <button class="btn danger" onclick="deleteListing('${l.id}')">Delete</button>
+      <button class="btn ghost" onclick="closeModal()">Close</button>
+    </div>
+  </div>`;
+  showModal(html);
+}
+function approveListing(id){ const arr = listings(); const l = arr.find(x=>x.id===id); if(l){ l.status='approved'; setListings(arr); } closeModal(); renderListings(); }
+function rejectListing(id){ const arr = listings(); const l = arr.find(x=>x.id===id); if(l){ l.status='rejected'; setListings(arr); } closeModal(); renderListings(); }
+function deleteListing(id){ if(!confirm('Delete listing?')) return; setListings(listings().filter(x=>x.id !== id)); renderListings(); }
+
+/* ---------- Convert & helpers ---------- */
+function convertPostToListingAction(postId){
+  const p = posts().find(x=>x.id===postId);
+  if(p) convertPostToListing(p);
+}
+
+/* ---------- Settings behavior ---------- */
+function loadSettingsToUI(){
+  const cfg = getConfig();
+  $q('#cfgExpiry').value = cfg.postExpiryHours;
+  $q('#cfgCostPost').value = cfg.costPerPost;
+  $q('#cfgCostReveal').value = cfg.costPerReveal;
+  $q('#cfgFreeCredit').value = cfg.freeCreditsPerUser;
+  $q('#cfgInactive').value = cfg.inactiveHours;
+  $q('#cfgNotif').value = cfg.notificationIntervalMins;
+  $q('#cfgBadge').value = cfg.badgeNotify ? '1' : '0';
+  $q('#cfgTheme').value = cfg.theme || 'dark';
+  $q('#cfgSound').value = cfg.soundNotify ? '1' : '0';
+  $q('#cfgTZ').value = cfg.tz || DEFAULT_CFG.tz;
+}
+function saveSettingsFromUI(){
+  const cfg = getConfig();
+  cfg.postExpiryHours = parseFloat($q('#cfgExpiry').value) || cfg.postExpiryHours;
+  cfg.costPerPost = parseFloat($q('#cfgCostPost').value) || cfg.costPerPost;
+  cfg.costPerReveal = parseFloat($q('#cfgCostReveal').value) || cfg.costPerReveal;
+  cfg.freeCreditsPerUser = parseFloat($q('#cfgFreeCredit').value) || cfg.freeCreditsPerUser;
+  cfg.inactiveHours = parseFloat($q('#cfgInactive').value) || cfg.inactiveHours;
+  cfg.notificationIntervalMins = parseFloat($q('#cfgNotif').value) || cfg.notificationIntervalMins;
+  cfg.badgeNotify = ($q('#cfgBadge').value === '1') ? 1 : 0;
+  cfg.theme = $q('#cfgTheme').value || cfg.theme;
+  cfg.soundNotify = ($q('#cfgSound').value === '1') ? 1 : 0;
+  cfg.tz = $q('#cfgTZ').value || cfg.tz;
+  setConfig(cfg);
+  scheduleAlertChecker();
+  showToast('Settings saved');
+}
+
+/* ---------- Export / Import ---------- */
+function exportAllData(){
+  const dump = {
+    users: users(),
+    posts: posts(),
+    listings: listings(),
+    transactions: txns(),
+    support: supports(),
+    alerts: alerts(),
+    config: getConfig()
+  };
+  const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'onerupee_admin_export.json'; document.body.appendChild(a); a.click(); a.remove();
+}
+function importJSONFile(file){
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = JSON.parse(e.target.result);
+      if(data.users) save('or_users_v1', data.users);
+      if(data.posts) save('or_posts_v1', data.posts);
+      if(data.listings) save('or_listings_v1', data.listings);
+      if(data.transactions) save('or_txn_v1', data.transactions);
+      if(data.support) save('or_support_v1', data.support);
+      if(data.alerts) save('or_admin_alerts_v1', data.alerts);
+      if(data.config) save('or_admin_config_v1', data.config);
+      showToast('Data imported');
+      reloadAll();
+    }catch(err){ alert('Invalid JSON'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- UI wiring & events ---------- */
+function wireUI(){
+  // nav
+  $qa('.nav-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      $qa('.nav-btn').forEach(n=>n.classList.remove('active'));
+      btn.classList.add('active');
+      const sec = btn.dataset.section;
+      $qa('.section').forEach(s => s.style.display = 'none');
+      const target = $q('#section-' + sec);
+      if(target) target.style.display = 'block';
+      if(sec === 'posts') renderPosts();
+      if(sec === 'listings') renderListings();
+      if(sec === 'users') renderUsers();
+      if(sec === 'transactions') renderTx();
+      if(sec === 'support') renderSupport();
+      if(sec === 'alerts') renderAlerts();
+      if(sec === 'settings') loadSettingsToUI();
+    });
+  });
+
+  // quick actions
+  $q('#btnViewPending').addEventListener('click', ()=>{ document.querySelector('[data-section=posts]').click(); $q('#postsFilter').value='pending'; renderPosts(); });
+  $q('#btnViewSupport').addEventListener('click', ()=>{ document.querySelector('[data-section=support]').click(); renderSupport(); });
+  $q('#btnExport').addEventListener('click', exportAllData);
+  $q('#btnClearDemo').addEventListener('click', ()=>{
+    if(!confirm('Reset demo data? This will clear demo records but not your local site data.')) return;
+    localStorage.removeItem('or_users_v1');
+    localStorage.removeItem('or_posts_v1');
+    localStorage.removeItem('or_listings_v1');
+    localStorage.removeItem('or_txn_v1');
+    localStorage.removeItem('or_support_v1');
+    localStorage.removeItem('or_admin_alerts_v1');
+    localStorage.removeItem('or_admin_config_v1');
+    seedDemoData();
+    reloadAll();
+    showToast('Demo data reset');
+  });
+
+  // table controls
+  $q('#postsFilter').addEventListener('change', renderPosts);
+  $q('#postsSearch').addEventListener('input', renderPosts);
+  $q('#refreshPosts').addEventListener('click', renderPosts);
+
+  $q('#listingsFilter').addEventListener('change', renderListings);
+  $q('#listingsSearch').addEventListener('input', renderListings);
+  $q('#refreshListings').addEventListener('click', renderListings);
+
+  $q('#usersFilter').addEventListener('change', renderUsers);
+  $q('#usersSearch').addEventListener('input', renderUsers);
+  $q('#refreshUsers').addEventListener('click', renderUsers);
+
+  $q('#btnExportJSON').addEventListener('click', exportAllData);
+  $q('#btnImportJSON').addEventListener('click', ()=> $q('#importFile').click());
+  $q('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if(f) importJSONFile(f); });
+  $q('#btnClearAll').addEventListener('click', ()=> { if(!confirm('Clear ALL localStorage data? This will remove all site data.')) return; localStorage.clear(); location.reload(); });
+
+  $q('#refreshPosts').addEventListener('click', ()=> { renderPosts(); });
+  $q('#btnViewPending').addEventListener('click', ()=> { document.querySelector('[data-section=posts]').click(); });
+
+  // settings save on blur (or via global save)
+  ['cfgExpiry','cfgCostPost','cfgCostReveal','cfgFreeCredit','cfgInactive','cfgNotif','cfgBadge','cfgTheme','cfgSound','cfgTZ'].forEach(id=>{
+    $q('#' + id).addEventListener('change', ()=> saveSettingsFromUI());
+  });
+
+  // export/import quick buttons
+  $q('#btnExportJSON').addEventListener('click', exportAllData);
+  $q('#btnExport').addEventListener('click', exportAllData);
+
+  $q('#btnExport').addEventListener('click', ()=> showToast('Exporting JSON...'));
+  // other quicks
+  document.getElementById('todayDate').innerText = new Date().toLocaleString();
+  $q('#btnViewSupport').addEventListener('click', ()=> {$q('[data-section=support]').click();});
+}
+
+/* ---------- Helpers to reload UI ---------- */
+function reloadAll(){
+  refreshOverview();
+  renderPosts(); renderListings(); renderUsers(); renderTx(); renderSupport(); renderAlerts();
+  updateAlertsBadge();
+}
+
+/* ---------- Convert Post -> Listing wrapper for modal button ---------- */
+function convertPostToListingFromModal(postId){
+  const p = posts().find(x=>x.id===postId);
+  if(p) convertPostToListing(p);
+}
+
+/* ---------- Small UX ---------- */
+function showToast(msg, ms=3000){
+  let el = document.getElementById('__admin_toast');
+  if(!el){
+    el = document.createElement('div'); el.id='__admin_toast';
+    el.style.position='fixed'; el.style.right='20px'; el.style.bottom='20px'; el.style.zIndex=99999;
+    el.style.background='rgba(0,0,0,0.6)'; el.style.color='white'; el.style.padding='10px 14px'; el.style.borderRadius='8px'; el.style.fontWeight='700';
+    document.body.appendChild(el);
+  }
+  el.innerText = msg; el.style.opacity='1';
+  setTimeout(()=> el.style.opacity = '0', ms);
+}
+
+/* ---------- Initialization ---------- */
+seedDemoData();
+wireUI();
+reloadAll();
+loadSettingsToUI();
+scheduleAlertChecker();
+updateAlertsBadge();
+
+/* auto-refresh overview occasionally */
+setInterval(()=>{ refreshOverview(); }, 5000);
+
+/* utility safe-exposure for console debugging */
+window.__admin_reloadAll = reloadAll;
+window.__admin_getConfig = getConfig;
+window.__admin_setConfig = setConfig;
+
+/* small helpers used by inline buttons */
+function approveFromModal(id){ approveFromModal; } // placeholder to avoid eslint warnings
+
+</script>
+</body>
+</html>

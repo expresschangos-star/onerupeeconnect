@@ -1,0 +1,104 @@
+{
+  "Service": {
+    "Need a Service": {
+      "Electrical": [
+        "Electrician - Wiring",
+        "Panel Repair",
+        "Motor Repair"
+      ],
+      "Plumbing": [
+        "Leak Repair",
+        "Pipe Installation",
+        "Drain Cleaning"
+      ],
+      "Transport & Drivers": [
+        "Truck Driver",
+        "Forklift Operator",
+        "Delivery Agent"
+      ],
+      "Maintenance": [
+        "Machine Maintenance",
+        "Generator Repair",
+        "Compressor Service"
+      ]
+    },
+    "Provide a Service": {
+      "Technical Service": [
+        "Machine Repair",
+        "Textile Machine Service",
+        "Sewing Machine Repair"
+      ],
+      "On-site Workers": [
+        "Electrician",
+        "Plumber",
+        "Carpenter"
+      ],
+      "Professional": [
+        "Accountant",
+        "Consultant",
+        "Legal"
+      ]
+    }
+  },
+  "Product": {
+    "Buy Products": {
+      "Raw Materials": [
+        "Cotton Bales",
+        "Yarn (Ring/Ring Spun)",
+        "Fabric - Knitted",
+        "Fabric - Woven"
+      ],
+      "Finished Goods": [
+        "T-Shirts",
+        "Innerwear",
+        "Uniforms",
+        "Sportswear"
+      ],
+      "Accessories": [
+        "Buttons",
+        "Zippers",
+        "Labels",
+        "Elastic Tape"
+      ]
+    },
+    "Sell Products": {
+      "Wholesale": [
+        "Fabric Wholesale",
+        "Yarn Wholesale",
+        "Accessories Wholesale"
+      ],
+      "Retail": [
+        "Readymade Garments",
+        "Workwear",
+        "Fashion Accessories"
+      ]
+    }
+  },
+  "Manpower": {
+    "Need a Job": {
+      "Factory Jobs": [
+        "Helper",
+        "Operator",
+        "Quality Checker",
+        "Packer"
+      ],
+      "Office Jobs": [
+        "Clerk",
+        "Data Entry",
+        "Sales Executive"
+      ]
+    },
+    "Hire People": {
+      "Factory Hiring": [
+        "Supervisor",
+        "Operator",
+        "Technician"
+      ],
+      "Office Hiring": [
+        "Admin Staff",
+        "Accountant",
+        "HR"
+      ]
+    }
+  }
+}

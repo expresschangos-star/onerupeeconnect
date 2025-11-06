@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>OneRupee Connect — Dashboard (Integrated Post)</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+:root{
+  --bg:#F8FAFB;
+  --card:#FFFFFF;
+  --muted:#6B7280;
+  --text:#0F1724;
+  --accent-start:#FF7B00;
+  --accent-end:#FFB84D;
+  --radius:12px;
+  --glass: rgba(255,255,255,0.72);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:'Inter',system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+
+/* HEADER */
+.header{position:fixed;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid rgba(15,18,36,0.06);background:linear-gradient(180deg,#fff,#fffaf7);z-index:1400}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,var(--accent-start),var(--accent-end));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021023;font-size:18px}
+.brand-title{font-weight:700;font-size:15px}
+.brand-sub{font-size:12px;color:var(--muted)}
+
+/* LAYOUT */
+.app {display:flex;padding-top:calc(64px + 14px);gap:20px;min-height:calc(100vh - 64px)}
+.sidebar {width:300px;flex-shrink:0;position:fixed;left:20px;top:calc(64px + 14px);bottom:20px;background:var(--glass);backdrop-filter: blur(8px);border-radius:14px;padding:16px;border:1px solid rgba(15,18,36,0.06);box-shadow:0 10px 30px rgba(15,18,36,0.05);overflow:auto}
+@media(max-width:1000px){ .sidebar{transform:translateX(-120%);position:fixed;transition:transform .28s} .sidebar.open{transform:translateX(0)} .app{padding-left:20px} }
+
+/* NAV */
+.nav{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:10px;color:var(--text);cursor:pointer;transition:all .14s}
+.nav-item i{width:20px;text-align:center;color:var(--muted)}
+.nav-item:hover{background:linear-gradient(90deg,rgba(255,123,0,0.06),rgba(255,184,77,0.02));transform:translateX(6px)}
+.nav-item.active{background:linear-gradient(90deg,var(--accent-start),var(--accent-end));color:#021023;box-shadow:0 10px 30px rgba(255,123,0,0.06)}
+
+/* MAIN */
+.main {margin-left:360px;padding:22px 36px 80px 36px;flex:1}
+@media(max-width:1100px){ .main{margin-left:20px;padding:18px} }
+
+/* Page head */
+.page-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.page-title{font-size:20px;font-weight:700}
+.page-sub{color:var(--muted);font-size:13px}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:1fr 380px;gap:20px}
+@media(max-width:1100px){ .grid{grid-template-columns:1fr} }
+
+/* CARD */
+.card{background:var(--card);border-radius:12px;padding:18px;border:1px solid rgba(15,18,36,0.06);box-shadow:0 10px 24px rgba(15,18,36,0.04)}
+.card-title{font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.muted{color:var(--muted);font-size:13px}
+
+/* form elements */
+.input, textarea, select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(15,18,36,0.06);outline:none;font-size:14px;background:#fff}
+.input:focus, textarea:focus, select:focus{box-shadow:0 8px 24px rgba(255,123,0,0.06);border-color:var(--accent-start)}
+.small-muted{font-size:13px;color:var(--muted)}
+
+/* layout helpers */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){ .form-row{grid-template-columns:1fr} }
+
+/* map */
+#map{height:320px;border-radius:8px}
+
+/* footer */
+.footer{margin-top:18px;padding:12px 0;text-align:center;color:var(--muted);font-size:13px;border-top:1px solid rgba(15,18,36,0.04)}
+
+/* buttons */
+.btn{border:0;padding:10px 14px;border-radius:999px;font-weight:700;cursor:pointer}
+.btn-primary{background:linear-gradient(90deg,var(--accent-start),var(--accent-end));color:#021023}
+.btn-outline{background:#fff;border:1px solid rgba(15,18,36,0.06)}
+
+/* small screens */
+@media(max-width:700px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:16px}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <div class="logo">₹</div>
+    <div>
+      <div class="brand-title">OneRupee Connect</div>
+      <div class="brand-sub">Local · Simple</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <div class="small-muted">Your Balance: ₹ <span id="walletAmt">0.00</span></div>
+  </div>
+</header>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,var(--accent-start),var(--accent-end));display:flex;align-items:center;justify-content:center;color:#021023;font-weight:800">OR</div>
+      <div>
+        <div style="font-weight:700">OneRupee Connect</div>
+        <div style="font-size:12px;color:var(--muted)">Local B2B</div>
+      </div>
+    </div>
+
+    <nav class="nav" role="navigation">
+      <!-- Post moved to first place -->
+      <div class="nav-item" data-section="post" id="nav-post"><i class="fa-solid fa-pen"></i> Post Your Requirement</div>
+      <div class="nav-item active" data-section="overview" id="nav-overview"><i class="fa-solid fa-chart-simple"></i> Overview</div>
+      <div class="nav-item" data-section="opportunities" id="nav-opps"><i class="fa-solid fa-bell"></i> Opportunities</div>
+      <div class="nav-item" data-section="listings" id="nav-listings"><i class="fa-solid fa-building"></i> My Business Listings</div>
+      <div class="nav-item" data-section="credits" id="nav-credits"><i class="fa-solid fa-wallet"></i> My Credits</div>
+      <div class="nav-item" data-section="account" id="nav-account"><i class="fa-solid fa-user-shield"></i> Account</div>
+      <div class="nav-item" data-section="support" id="nav-support"><i class="fa-solid fa-headset"></i> Support</div>
+      <div style="flex:1"></div>
+      <div class="small-muted">© 2025 OneRupee Connect</div>
+    </nav>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="page-head">
+      <div>
+        <div class="page-title" id="pageTitle">Overview</div>
+        <div class="page-sub" id="pageSub">Account overview and recent activity</div>
+      </div>
+      <div></div>
+    </div>
+
+    <div class="grid">
+      <!-- left column: sections -->
+      <div>
+        <!-- POST SECTION (integrated form from post.html) -->
+        <section id="section-post" class="card section" style="display:none">
+          <div class="card-title"><i class="fa-solid fa-pen"></i> Post Your Need</div>
+          <div class="muted" style="margin-bottom:12px">Simple — Post costs ₹1 and reaches local suppliers.</div>
+
+          <div style="margin-top:6px">
+            <div class="form-row" style="margin-bottom:12px">
+              <input id="postTitle" class="input" placeholder="Title (e.g., Need 500 white T-shirts)">
+              <select id="postCity" class="input">
+                <option value="">Select city</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:12px">
+              <textarea id="postDesc" class="input" rows="4" placeholder="Details: sizes, qty, timeline..."></textarea>
+            </div>
+
+            <div class="form-row" style="margin-bottom:12px">
+              <input id="postContact" class="input" placeholder="Phone / WhatsApp">
+              <input id="postPincode" class="input" placeholder="Pincode (or use city)"/>
+            </div>
+
+            <div style="margin-bottom:12px">
+              <label class="small-muted">Category — choose one or more</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:6px">
+                <select id="postMain" class="input" multiple size="4"></select>
+                <select id="postSub" class="input" multiple size="4"></select>
+                <select id="postDeep" class="input" multiple size="4"></select>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px">
+              <label class="small-muted">Images (max 3)</label>
+              <input id="postImg" type="file" accept="image/*" multiple class="input">
+              <div id="postImgGrid" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"></div>
+            </div>
+
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+              <button id="postLive" class="btn btn-outline"><i class="fa-solid fa-location-crosshairs"></i> Live Location</button>
+              <button id="postNow" class="btn btn-primary" style="margin-left:auto">Post Now — ₹1</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Overview -->
+        <section id="section-overview" class="card section active">
+          <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Account Overview</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="min-width:160px;padding:12px;border-radius:8px;background:#fff;border:1px solid #eef4f7">
+              <div class="small-muted">Your Balance</div>
+              <div style="font-weight:700">₹ <span id="homeCredits">0.00</span></div>
+            </div>
+            <div style="min-width:160px;padding:12px;border-radius:8px;background:#fff;border:1px solid #eef4f7">
+              <div class="small-muted">Active Posts</div>
+              <div style="font-weight:700"><span id="homePosts">0</span></div>
+            </div>
+            <div style="min-width:160px;padding:12px;border-radius:8px;background:#fff;border:1px solid #eef4f7">
+              <div class="small-muted">Listings</div>
+              <div style="font-weight:700"><span id="homeListings">0</span></div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="muted">Quickly post a need, manage your listings, or reveal contact details from Opportunities.</div>
+        </section>
+
+        <!-- Opportunities -->
+        <section id="section-opportunities" class="card section" style="display:none;margin-top:18px">
+          <div class="card-title"><i class="fa-solid fa-bell"></i> Opportunities Near You</div>
+          <div class="muted" style="margin-bottom:12px">Pay ₹1 to reveal contact details.</div>
+          <div id="oppsList">Loading opportunities...</div>
+        </section>
+
+        <!-- Listings -->
+        <section id="section-listings" class="card section" style="display:none;margin-top:18px">
+          <div class="card-title"><i class="fa-solid fa-building"></i> My Business Listings</div>
+
+          <div style="margin-top:12px">
+            <div style="font-weight:700;margin-bottom:8px">Create or Update Listing</div>
+
+            <div style="margin-bottom:10px"><input id="lCompany" class="input" placeholder="Company name"></div>
+
+            <div style="margin-bottom:10px"><textarea id="lAddress" class="input" rows="2" placeholder="Full company address"></textarea></div>
+
+            <div class="form-row" style="margin-bottom:12px">
+              <input id="lGST" class="input" placeholder="GST number">
+              <input id="lPin" class="input" placeholder="Pincode">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+              <select id="lMain" class="input" multiple size="4"></select>
+              <select id="lSub" class="input" multiple size="4"></select>
+            </div>
+
+            <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+              <div style="display:flex;gap:12px;align-items:center">
+                <label style="display:flex;align-items:center;gap:8px"><input id="modePersonal" type="radio" name="mode" checked> Personal Use</label>
+                <label style="display:flex;align-items:center;gap:8px"><input id="modeProfessional" type="radio" name="mode"> Professional Use</label>
+              </div>
+              <button id="saveListingBtn" class="btn btn-primary" style="margin-left:auto">Publish Listing</button>
+            </div>
+
+            <div style="margin-top:12px">
+              <div style="font-weight:700;margin-bottom:8px">Your Listings</div>
+              <div id="listingsArea" class="muted">Loading listings...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Credits -->
+        <section id="section-credits" class="card section" style="display:none;margin-top:18px">
+          <div class="card-title"><i class="fa-solid fa-wallet"></i> My Credits</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+            <button id="top10" class="btn btn-primary">+ ₹10</button>
+            <button id="top50" class="btn btn-primary">+ ₹50</button>
+            <input id="customTop" class="input" placeholder="Custom amount" style="max-width:160px">
+            <button id="topCustom" class="btn btn-outline">Add</button>
+          </div>
+
+          <div style="font-weight:700;margin-bottom:8px">Transactions</div>
+          <div id="txArea" class="muted">No transactions yet</div>
+        </section>
+
+        <!-- Account -->
+        <section id="section-account" class="card section" style="display:none;margin-top:18px">
+          <div class="card-title"><i class="fa-solid fa-user-shield"></i> Account</div>
+          <div class="muted" style="margin-bottom:8px">Manage profile and verification</div>
+          <div style="margin-top:10px">
+            <input id="pfName" class="input" placeholder="Full name" style="margin-bottom:8px">
+            <input id="pfEmail" class="input" placeholder="Email (login)" style="margin-bottom:8px">
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+              <input id="pfPhone" class="input" placeholder="Phone">
+              <button id="verifyPhoneBtn" class="btn btn-outline">Verify</button>
+            </div>
+            <div style="margin-top:12px">
+              <div style="font-weight:700;margin-bottom:8px">Change Password</div>
+              <input id="oldPwd" class="input" type="password" placeholder="Current password" style="margin-bottom:8px">
+              <input id="newPwd" class="input" type="password" placeholder="New password" style="margin-bottom:8px">
+              <input id="confirmPwd" class="input" type="password" placeholder="Confirm new password" style="margin-bottom:8px">
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button id="saveAccountBtn" class="btn btn-primary">Update</button>
+                <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Support -->
+        <section id="section-support" class="card section" style="display:none;margin-top:18px">
+          <div class="card-title"><i class="fa-solid fa-headset"></i> Support</div>
+          <div class="muted" style="margin-bottom:10px">We respond within 24 hours (demo).</div>
+          <input id="helpName" class="input" placeholder="Your name" style="margin-bottom:8px">
+          <input id="helpEmail" class="input" placeholder="Your email" style="margin-bottom:8px">
+          <textarea id="helpMessage" class="input" rows="4" placeholder="Describe the issue"></textarea>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="sendSupportBtn" class="btn btn-primary">Contact Support</button>
+            <button id="openFaqBtn" class="btn btn-outline">Open FAQ</button>
+          </div>
+        </section>
+
+        <div class="footer">
+          <div>© 2025 OneRupee Connect · Simple & Local</div>
+        </div>
+      </div>
+
+      <!-- right column: map & tips -->
+      <aside>
+        <div class="card" style="margin-bottom:14px">
+          <div style="font-weight:700;margin-bottom:8px">Post Location</div>
+          <div id="map"></div>
+          <div style="margin-top:8px" class="small-muted">Selecting city or pincode updates the map. Use Live Location for exact position.</div>
+        </div>
+
+        <div class="card">
+          <div style="font-weight:700;margin-bottom:8px">Tips</div>
+          <div class="muted">• Keep title short. • Add a contact number. • Select city to auto-fill pincode.</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+/* Unified dashboard with integrated post form
+   - Post section moved inside dashboard
+   - Post nav placed first
+   - Listings form extended (company, address, GST)
+   - Multi-select category selects
+   - City dropdown + pincode + live location integration
+*/
+
+/* Storage keys */
+const WALLET_KEY='or_wallet_v1', POSTS_KEY='or_posts_v1', LISTINGS_KEY='or_listings_v1', TXN_KEY='or_txn_v1', REVEAL_KEY='or_revealed_v1';
+if(!localStorage.getItem(WALLET_KEY)) localStorage.setItem(WALLET_KEY,'120.00');
+if(!localStorage.getItem(POSTS_KEY)) localStorage.setItem(POSTS_KEY, JSON.stringify([]));
+if(!localStorage.getItem(LISTINGS_KEY)) localStorage.setItem(LISTINGS_KEY, JSON.stringify([]));
+if(!localStorage.getItem(TXN_KEY)) localStorage.setItem(TXN_KEY, JSON.stringify([]));
+if(!localStorage.getItem(REVEAL_KEY)) localStorage.setItem(REVEAL_KEY, JSON.stringify({}));
+
+/* UI helper */
+const toast = msg => alert(msg);
+
+/* wallet */
+function getWallet(){ return parseFloat(localStorage.getItem(WALLET_KEY) || '0'); }
+function setWallet(v){ localStorage.setItem(WALLET_KEY, parseFloat(v).toFixed(2)); document.getElementById('walletAmt').innerText = getWallet().toFixed(2); document.getElementById('homeCredits').innerText = getWallet().toFixed(2); }
+setWallet(getWallet());
+
+/* NAV handler */
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    const target = el.dataset.section;
+    navigateTo(target);
+  });
+});
+function navigateTo(target){
+  document.querySelectorAll('.section').forEach(s=> s.style.display = 'none');
+  const sec = document.getElementById('section-'+target);
+  if(sec) sec.style.display = 'block';
+  document.querySelectorAll('.nav-item').forEach(n=> n.classList.remove('active'));
+  const nav = document.querySelector('[data-section="'+target+'"]');
+  if(nav) nav.classList.add('active');
+  document.getElementById('pageTitle').innerText = nav? nav.textContent.trim() : '';
+  document.getElementById('pageSub').innerText = 'Manage ' + (nav? nav.textContent.trim() : '');
+  if(target === 'listings') renderListings();
+  if(target === 'opportunities') renderOpportunities();
+  if(target === 'credits') renderTransactions();
+  if(target === 'account') loadAccount();
+}
+
+/* When dashboard loads with ?openPost=1 */
+function readQuery(){
+  const q = new URLSearchParams(location.search);
+  if(q.get('openPost') === '1'){
+    navigateTo('post');
+    const t = q.get('type');
+    if(t){
+      // prefill some fields based on type
+      localStorage.setItem('userType', t);
+      // If type relates to service/product/job, no further mapping done here
+    }
+  }
+}
+readQuery();
+
+/* CATEGORY TREE (from post.html) */
+const CATEGORY_TREE = {
+  "Textiles and Apparels": {
+    "Fabric Manufacturing": ["Knitting units","Weaving units","Fabric trading"],
+    "Garment Manufacturing": ["Knitwear - T-shirts","Innerwear","Sportswear"],
+    "Ancillary": ["Buttons","Zippers","Sewing threads"]
+  },
+  "Agriculture and Allied Activities": {
+    "Crop Cultivation": ["Paddy","Millets","Pulses"],
+    "Agro Processing": ["Rice mills","Oil mills"]
+  },
+  "Ancillary Industries and Services": {
+    "Engineering": ["Fabrication","Machinery servicing"],
+    "Logistics": ["Transport","Warehousing"]
+  },
+  "Professional & IT Services": {
+    "Consulting": ["Legal","Certification"],
+    "Technology": ["IT services","Digital marketing"]
+  }
+};
+
+/* PINCODE / CITY DATA (used by map) */
+const PINCODE_DATA = {
+  "Tiruppur": {lat:11.1085, lon:77.3411, pincode:"641602"},
+  "Coimbatore": {lat:11.0168, lon:76.9558, pincode:"641001"},
+  "Erode": {lat:11.3410, lon:77.7172, pincode:"638001"},
+  "Avinashi": {lat:11.1930, lon:77.3098, pincode:"641654"},
+  "Palladam": {lat:10.9955, lon:77.3294, pincode:"641664"}
+};
+
+/* populate city dropdown */
+const postCity = document.getElementById('postCity');
+Object.keys(PINCODE_DATA).forEach(c=>{
+  const opt = document.createElement('option'); opt.value = c; opt.innerText = c; postCity.appendChild(opt);
+});
+
+/* map init */
+const map = L.map('map',{zoomControl:true}).setView([11.1085,77.3411],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:''}).addTo(map);
+let marker = L.marker([11.1085,77.3411]).addTo(map);
+let circle = L.circle([11.1085,77.3411],{radius:5000,color:'#ff7b00',opacity:0.6,fillOpacity:0.06}).addTo(map);
+
+function updateMapByCity(city){
+  const g = PINCODE_DATA[city];
+  if(g){
+    marker.setLatLng([g.lat,g.lon]); circle.setLatLng([g.lat,g.lon]); map.setView([g.lat,g.lon],12);
+    document.getElementById('postPincode').value = g.pincode;
+  }
+}
+function updateMapByPincode(pin){
+  // try to find matching city first
+  for(const c in PINCODE_DATA){
+    if(PINCODE_DATA[c].pincode === pin){
+      updateMapByCity(c); return;
+    }
+  }
+  // fallback: try geocode? (not available offline) - just set map to default for safety
+  // no geocoding in demo - show toast
+  toast('Pincode set — map updated if available (demo)');
+}
+
+/* live location */
+document.getElementById('postLive').addEventListener('click', ()=>{
+  const btn = document.getElementById('postLive'); if(!navigator.geolocation) return toast('Geolocation not supported');
+  btn.disabled=true; btn.innerText='Locating...';
+  navigator.geolocation.getCurrentPosition((pos)=>{
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    marker.setLatLng([lat,lon]); circle.setLatLng([lat,lon]); map.setView([lat,lon],13);
+    // find nearest city by distance
+    let best=null, bestD=Infinity;
+    for(const c in PINCODE_DATA){
+      const g = PINCODE_DATA[c];
+      const d = haversineKm(lat,lon,g.lat,g.lon);
+      if(d < bestD){ bestD = d; best = {city:c,dist:d}; }
+    }
+    if(best && best.dist < 50){ // within 50 km
+      document.getElementById('postCity').value = best.city;
+      document.getElementById('postPincode').value = PINCODE_DATA[best.city].pincode;
+      toast('Location set to ' + best.city + ' ('+ PINCODE_DATA[best.city].pincode +')');
+    } else {
+      toast('Location found; but city not in list');
+    }
+    btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-location-crosshairs"></i> Live Location';
+  }, (err)=>{ console.error(err); toast('Unable to get location'); btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-location-crosshairs"></i> Live Location'; }, {enableHighAccuracy:true, timeout:10000});
+});
+
+/* simple haversine */
+function toRad(d){ return d*Math.PI/180; }
+function haversineKm(lat1,lon1,lat2,lon2){ const R=6371; const dLat=toRad(lat2-lat1); const dLon=toRad(lon2-lon1); const a=Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2; const c=2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)); return R*c; }
+
+/* wire city/pincode inputs */
+postCity.addEventListener('change', ()=>{ const v = postCity.value; if(v) updateMapByCity(v); });
+document.getElementById('postPincode').addEventListener('change', (e)=>{ updateMapByPincode(e.target.value.trim()); });
+
+/* handle post images */
+const postImg = document.getElementById('postImg'), postImgGrid = document.getElementById('postImgGrid');
+let postImages = [];
+postImg.addEventListener('change', (ev)=>{
+  const files = Array.from(ev.target.files || []);
+  for(const f of files){
+    if(postImages.length >= 3){ toast('Maximum 3 images allowed'); break; }
+    if(!f.type.startsWith('image/')) continue;
+    const reader = new FileReader();
+    reader.onload = e => { postImages.push(e.target.result); renderPostImages(); };
+    reader.readAsDataURL(f);
+  }
+  postImg.value='';
+});
+function renderPostImages(){
+  postImgGrid.innerHTML=''; postImages.forEach((u,i)=>{
+    const d = document.createElement('div'); d.style.width='84px'; d.style.height='84px'; d.style.borderRadius='8px'; d.style.overflow='hidden'; d.style.position='relative';
+    d.innerHTML = `<img src="${u}" style="width:100%;height:100%;object-fit:cover"><div style="position:absolute;top:6px;right:6px;background:#fff;padding:4px;border-radius:6px;cursor:pointer">✕</div>`;
+    d.querySelector('div').addEventListener('click', ()=>{ postImages.splice(i,1); renderPostImages(); });
+    postImgGrid.appendChild(d);
+  });
+}
+
+/* populate category selects */
+const postMain = document.getElementById('postMain'), postSub = document.getElementById('postSub'), postDeep = document.getElementById('postDeep');
+function populateMain(){
+  postMain.innerHTML=''; Object.keys(CATEGORY_TREE).forEach(k=>{
+    const opt = document.createElement('option'); opt.value = k; opt.innerText = k; postMain.appendChild(opt);
+  });
+}
+function populateSub(){
+  postSub.innerHTML='';
+  // for each selected main, add optgroup
+  const mains = Array.from(postMain.selectedOptions).map(o=>o.value);
+  mains.forEach(m=>{
+    const subs = Object.keys(CATEGORY_TREE[m]||{});
+    subs.forEach(s=>{
+      const opt = document.createElement('option'); opt.value = m+'||'+s; opt.innerText = m + ' › ' + s; postSub.appendChild(opt);
+    });
+  });
+}
+function populateDeep(){
+  postDeep.innerHTML='';
+  const subs = Array.from(postSub.selectedOptions).map(o=>o.value); // values like main||sub
+  subs.forEach(ss=>{
+    const [m,s] = ss.split('||');
+    const deeps = CATEGORY_TREE[m] && CATEGORY_TREE[m][s] ? CATEGORY_TREE[m][s] : [];
+    deeps.forEach(d=>{
+      const opt = document.createElement('option'); opt.value = m+'||'+s+'||'+d; opt.innerText = m + ' › ' + s + ' › ' + d; postDeep.appendChild(opt);
+    });
+  });
+}
+postMain.addEventListener('change', ()=>{ populateSub(); populateDeep(); });
+postSub.addEventListener('change', ()=>{ populateDeep(); });
+populateMain();
+
+/* POST submit */
+document.getElementById('postNow').addEventListener('click', ()=>{
+  const title = document.getElementById('postTitle').value.trim();
+  const city = document.getElementById('postCity').value.trim();
+  const desc = document.getElementById('postDesc').value.trim();
+  const contact = document.getElementById('postContact').value.trim();
+  const pincode = document.getElementById('postPincode').value.trim();
+  const mains = Array.from(postMain.selectedOptions).map(o=>o.value);
+  const subs = Array.from(postSub.selectedOptions).map(o=>o.value);
+  const deeps = Array.from(postDeep.selectedOptions).map(o=>o.value);
+  if(!title || !mains.length || !pincode) return toast('Please fill Title, Category and Pincode');
+  if(getWallet() < 1) return toast('Posting costs ₹1. Please top-up.');
+  const posts = JSON.parse(localStorage.getItem(POSTS_KEY) || '[]');
+  posts.unshift({ id:'p_'+Date.now(), title, city, desc, contact, pincode, mains, subs, deeps, imgs: postImages.slice(), created:new Date().toISOString() });
+  localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
+  setWallet(getWallet() - 1);
+  toast('Post created — ₹1 deducted');
+  // reset
+  document.getElementById('postTitle').value=''; document.getElementById('postDesc').value=''; document.getElementById('postContact').value=''; document.getElementById('postPincode').value=''; postImages=[]; renderPostImages();
+  populateMain(); postSub.innerHTML=''; postDeep.innerHTML='';
+  renderOpportunities();
+  renderListings();
+  updateHome();
+});
+
+/* OPPORTUNITIES rendering (uses POSTS_KEY) */
+function renderOpportunities(){
+  const area = document.getElementById('oppsList'); const posts = JSON.parse(localStorage.getItem(POSTS_KEY) || '[]'); const revealed = JSON.parse(localStorage.getItem(REVEAL_KEY) || '{}');
+  if(!posts.length){ area.innerHTML = '<div class="muted">No opportunities yet.</div>'; return; }
+  area.innerHTML = '';
+  posts.forEach(p=>{
+    const el = document.createElement('div'); el.className=''; el.style.marginBottom='12px';
+    el.innerHTML = `<div style="padding:12px;border-radius:8px;border:1px solid #eef4f7;background:#fff;display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-weight:700">${escapeHtml(p.title)}</div><div class="small-muted">${escapeHtml(p.city||'')}</div><div class="small-muted">Posted: ${new Date(p.created).toLocaleString()}</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+        <button class="btn btn-primary" ${revealed[p.id] ? 'disabled' : ''}>${revealed[p.id] ? 'Details revealed' : 'View Details — ₹1'}</button>
+      </div>
+    </div>`;
+    area.appendChild(el);
+    const btn = el.querySelector('button');
+    btn.addEventListener('click', ()=>{
+      if(getWallet() < 1) return toast('Insufficient credits.');
+      setWallet(getWallet()-1); addTxn('debit',1,'Reveal: '+p.title);
+      const r = JSON.parse(localStorage.getItem(REVEAL_KEY) || '{}'); r[p.id] = { when:new Date().toISOString(), contact:p.contact||'', desc:p.desc||'', pincode:p.pincode||'' }; localStorage.setItem(REVEAL_KEY, JSON.stringify(r));
+      renderOpportunities(); renderTransactions(); toast('Details revealed — ₹1 deducted');
+    });
+  });
+}
+
+/* LISTINGS */
+document.getElementById('saveListingBtn').addEventListener('click', ()=>{
+  const company = document.getElementById('lCompany').value.trim();
+  const address = document.getElementById('lAddress').value.trim();
+  const gst = document.getElementById('lGST').value.trim();
+  const pincode = document.getElementById('lPin').value.trim();
+  const mains = Array.from(document.getElementById('lMain').selectedOptions).map(o=>o.value);
+  const subs = Array.from(document.getElementById('lSub').selectedOptions).map(o=>o.value);
+  const mode = document.getElementById('modeProfessional').checked ? 'professional' : 'personal';
+  if(!company || !mains.length) return toast('Please fill company name and at least one category');
+  const arr = JSON.parse(localStorage.getItem(LISTINGS_KEY) || '[]');
+  arr.unshift({ id:'l_'+Date.now(), company, address, gst, pincode, mains, subs, mode, created:new Date().toISOString() });
+  localStorage.setItem(LISTINGS_KEY, JSON.stringify(arr));
+  toast('Listing published');
+  renderListings(); updateHome();
+});
+
+/* render listings */
+function renderListings(){
+  const area = document.getElementById('listingsArea'); const arr = JSON.parse(localStorage.getItem(LISTINGS_KEY) || '[]');
+  if(!arr.length){ area.innerHTML = '<div class="muted">No listings yet.</div>'; updateHome(); return; }
+  area.innerHTML='';
+  arr.forEach(l=>{
+    const el = document.createElement('div'); el.style.marginBottom='10px';
+    el.innerHTML = `<div style="padding:12px;border-radius:8px;border:1px solid #eef4f7;background:#fff">
+      <div style="font-weight:700">${escapeHtml(l.company)}</div>
+      <div class="small-muted">${escapeHtml(l.address||'')}</div>
+      <div class="small-muted">GST: ${escapeHtml(l.gst||'-')} • PIN: ${escapeHtml(l.pincode||'-')} • Mode: ${escapeHtml(l.mode)}</div>
+    </div>`;
+    area.appendChild(el);
+  });
+  updateHome();
+}
+
+/* TRANSACTIONS */
+function renderTransactions(){ const area=document.getElementById('txArea'); const tx = JSON.parse(localStorage.getItem(TXN_KEY) || '[]'); if(!tx.length){ area.innerHTML = '<div class="muted">No transactions yet</div>'; return; } area.innerHTML=''; tx.forEach(t=>{ const row=document.createElement('div'); row.style.marginBottom='8px'; row.innerHTML=`<div style="padding:10px;border-radius:6px;border:1px solid #f2f6f8;background:#fff;display:flex;justify-content:space-between"><div><div style="font-weight:700">${t.type==='credit'?'Credit':'Debit'}</div><div class="small-muted">${escapeHtml(t.note||'')}</div></div><div>${t.type==='credit'?'+':'-'} ₹ ${parseFloat(t.amount).toFixed(2)}<div class="small-muted" style="font-size:12px">${new Date(t.created).toLocaleString()}</div></div></div>`; area.appendChild(row); }); updateTxCount(); }
+function addTxn(type, amount, note){ const tx = JSON.parse(localStorage.getItem(TXN_KEY) || '[]'); tx.unshift({ id:'t_'+Date.now(), type, amount:parseFloat(amount), note, created:new Date().toISOString()}); localStorage.setItem(TXN_KEY, JSON.stringify(tx)); updateTxCount(); }
+function updateTxCount(){ const tx = JSON.parse(localStorage.getItem(TXN_KEY) || '[]'); document.getElementById('txCount') && (document.getElementById('txCount').innerText = tx.length); }
+
+/* ACCOUNT */
+function loadAccount(){ document.getElementById('pfName').value = localStorage.getItem('pfName') || ''; document.getElementById('pfEmail').value = localStorage.getItem('pfEmail') || ''; document.getElementById('pfPhone').value = localStorage.getItem('pfPhone') || ''; document.getElementById('pageTitle').innerText = 'Account'; }
+
+/* top-up */
+document.getElementById('top10')?.addEventListener('click', ()=>{ setWallet(getWallet()+10); addTxn('credit',10,'Top-up'); renderTransactions(); toast('Added ₹10'); });
+document.getElementById('top50')?.addEventListener('click', ()=>{ setWallet(getWallet()+50); addTxn('credit',50,'Top-up'); renderTransactions(); toast('Added ₹50'); });
+document.getElementById('topCustom')?.addEventListener('click', ()=>{ const v = parseFloat(document.getElementById('customTop').value||'0'); if(!v||v<=0) return toast('Enter amount'); setWallet(getWallet()+v); addTxn('credit',v,'Top-up'); renderTransactions(); document.getElementById('customTop').value=''; toast('Added ₹'+v); });
+
+/* helpers */
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function updateHome(){ document.getElementById('homePosts').innerText = JSON.parse(localStorage.getItem(POSTS_KEY) || '[]').length; document.getElementById('homeListings').innerText = JSON.parse(localStorage.getItem(LISTINGS_KEY) || '[]').length; document.getElementById('homeCredits').innerText = getWallet().toFixed(2); document.getElementById('walletAmt').innerText = getWallet().toFixed(2); }
+
+/* seed demo */
+if(JSON.parse(localStorage.getItem(POSTS_KEY) || '[]').length === 0){
+  const ps = JSON.parse(localStorage.getItem(POSTS_KEY) || '[]');
+  ps.unshift({ id:'p_demo_'+Date.now(), title:'Need 500 white T-shirts', desc:'Bulk order for school uniform', contact:'8887776666', mains:['Textiles and Apparels'], subs:[], deeps:[], city:'Tiruppur', pincode:'641602', imgs:[], created:new Date().toISOString() });
+  localStorage.setItem(POSTS_KEY, JSON.stringify(ps));
+}
+
+/* initial renders */
+renderListings(); renderOpportunities(); renderTransactions(); updateHome();
+
+/* minimal UX: allow navigation by query param */
+if(!location.search) {
+  // show overview initially
+  navigateTo('overview');
+}
+
+/* small helpers for page load where nav-item text is used */
+document.getElementById('nav-post').addEventListener('click', ()=> navigateTo('post'));
+document.getElementById('nav-overview').addEventListener('click', ()=> navigateTo('overview'));
+document.getElementById('nav-opps').addEventListener('click', ()=> navigateTo('opportunities'));
+document.getElementById('nav-listings').addEventListener('click', ()=> navigateTo('listings'));
+document.getElementById('nav-credits').addEventListener('click', ()=> navigateTo('credits'));
+document.getElementById('nav-account').addEventListener('click', ()=> navigateTo('account'));
+document.getElementById('nav-support').addEventListener('click', ()=> navigateTo('support'));
+
+/* quick helper to render listings & opportunities after changes */
+function renderAll(){ renderListings(); renderOpportunities(); renderTransactions(); updateHome(); }
+
+/* when user visits from category page with ?openPost=1&type=... we already called readQuery on load
+   If want to prefill form based on type, we could map types to main categories (simple heuristic) */
+</script>
+</body>
+</html>
